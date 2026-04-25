@@ -1,1311 +1,1041 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NeuralCore — AI Company Dashboard</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.js"></script>
+  <title>Paperclip: The human control plane for AI labor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
     :root {
-      --accent: #6366f1;
-      --accent-light: #818cf8;
-      --sidebar-w: 260px;
+      --bg: #ffffff;
+      --bg-soft: #f9f9f8;
+      --bg-dark: #0c0c0c;
+      --text: #111110;
+      --text-muted: #6b6b6b;
+      --text-faint: #9b9b9b;
+      --border: #e5e5e3;
+      --border-dark: #2a2a2a;
+      --accent: #111110;
+      --font: 'Inter', system-ui, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
     }
-    * { box-sizing: border-box; }
-    body { font-family: 'Inter', system-ui, sans-serif; background: #0f0f13; color: #e2e8f0; margin: 0; }
-    .sidebar { width: var(--sidebar-w); min-height: 100vh; background: #17171f; border-right: 1px solid #1e1e2e; position: fixed; top: 0; left: 0; z-index: 50; display: flex; flex-direction: column; }
-    .main { margin-left: var(--sidebar-w); min-height: 100vh; }
-    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 8px; cursor: pointer; transition: all .15s; font-size: 14px; color: #94a3b8; margin: 1px 8px; }
-    .nav-item:hover { background: #1e1e2e; color: #e2e8f0; }
-    .nav-item.active { background: #1e1e38; color: var(--accent-light); }
-    .nav-item .icon { width: 18px; height: 18px; }
-    .card { background: #17171f; border: 1px solid #1e1e2e; border-radius: 12px; }
-    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; }
-    .badge-green { background: #052e16; color: #4ade80; }
-    .badge-red { background: #2d0b0b; color: #f87171; }
-    .badge-yellow { background: #2d2000; color: #fbbf24; }
-    .badge-blue { background: #0c1a2e; color: #60a5fa; }
-    .badge-purple { background: #1a0e2e; color: #a78bfa; }
-    .metric-card { background: #17171f; border: 1px solid #1e1e2e; border-radius: 12px; padding: 20px; position: relative; overflow: hidden; }
-    .metric-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
-    .metric-card.purple::before { background: linear-gradient(90deg, #6366f1, #8b5cf6); }
-    .metric-card.green::before { background: linear-gradient(90deg, #10b981, #34d399); }
-    .metric-card.blue::before { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
-    .metric-card.orange::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
-    .section { display: none; }
-    .section.active { display: block; }
-    .table-row:hover { background: #1a1a24; }
-    .progress-bar { height: 4px; background: #1e1e2e; border-radius: 99px; overflow: hidden; }
-    .progress-fill { height: 100%; border-radius: 99px; }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-    .status-dot.online { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
-    .status-dot.offline { background: #64748b; }
-    .status-dot.degraded { background: #fbbf24; box-shadow: 0 0 6px #fbbf24; }
-    input, select, textarea { background: #0f0f13; border: 1px solid #1e1e2e; color: #e2e8f0; border-radius: 8px; padding: 8px 12px; font-size: 14px; outline: none; }
-    input:focus, select:focus { border-color: var(--accent); }
-    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all .15s; }
-    .btn-primary { background: var(--accent); color: white; }
-    .btn-primary:hover { background: #4f46e5; }
-    .btn-ghost { background: transparent; color: #94a3b8; border: 1px solid #1e1e2e; }
-    .btn-ghost:hover { background: #1e1e2e; color: #e2e8f0; }
-    .btn-danger { background: #7f1d1d; color: #fca5a5; }
-    .btn-danger:hover { background: #991b1b; }
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: #0f0f13; }
-    ::-webkit-scrollbar-thumb { background: #1e1e2e; border-radius: 3px; }
-    .tooltip { position: relative; }
-    .tooltip-text { visibility: hidden; background: #1e1e2e; color: #e2e8f0; text-align: center; border-radius: 6px; padding: 4px 8px; position: absolute; z-index: 100; bottom: 125%; left: 50%; transform: translateX(-50%); font-size: 12px; white-space: nowrap; }
-    .tooltip:hover .tooltip-text { visibility: visible; }
-    .gradient-text { background: linear-gradient(135deg, #6366f1, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
-    @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
-    .pulse { animation: pulse-dot 2s ease-in-out infinite; }
+
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 32px; height: 52px;
+      background: rgba(12,12,12,0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-dark);
+    }
+    .nav-logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: #fff; }
+    .nav-logo svg { width: 22px; height: 22px; }
+    .nav-links { display: flex; align-items: center; gap: 4px; }
+    .nav-links a { color: #a0a0a0; font-size: 13.5px; padding: 5px 10px; border-radius: 6px; transition: color .15s; }
+    .nav-links a:hover { color: #fff; }
+    .nav-right { display: flex; align-items: center; gap: 8px; }
+    .nav-btn { font-size: 12.5px; padding: 5px 12px; border-radius: 6px; font-family: var(--font); cursor: pointer; font-weight: 500; transition: all .15s; border: none; }
+    .nav-btn-ghost { background: transparent; color: #a0a0a0; border: 1px solid #2a2a2a; }
+    .nav-btn-ghost:hover { background: #1a1a1a; color: #fff; }
+    .nav-btn-star { background: #fff; color: #111; }
+    .nav-btn-star:hover { background: #e5e5e3; }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: #0c0c0c;
+      background-image: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(60,60,80,0.4) 0%, transparent 70%);
+      text-align: center; padding: 120px 32px 80px;
+      position: relative; overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse 100% 80% at 50% -10%, rgba(100,100,120,0.15) 0%, transparent 60%);
+    }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 500; color: #888;
+      border: 1px solid #2a2a2a; border-radius: 99px; padding: 4px 12px;
+      margin-bottom: 28px; letter-spacing: .04em; text-transform: uppercase;
+    }
+    .hero h1 {
+      font-size: clamp(36px, 6vw, 72px); font-weight: 800; color: #fff;
+      line-height: 1.08; letter-spacing: -0.03em;
+      max-width: 780px; margin: 0 auto 20px;
+    }
+    .hero h1 span { color: #888; }
+    .hero-sub {
+      font-size: clamp(15px, 2vw, 18px); color: #888; max-width: 560px;
+      margin: 0 auto 40px; line-height: 1.65; font-weight: 400;
+    }
+    .hero-ctas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 56px; }
+    .btn-primary {
+      background: #fff; color: #111; font-size: 14px; font-weight: 600;
+      padding: 10px 22px; border-radius: 8px; border: none; cursor: pointer;
+      font-family: var(--font); transition: all .15s; display: inline-flex; align-items: center; gap: 7px;
+    }
+    .btn-primary:hover { background: #e5e5e3; }
+    .btn-secondary {
+      background: transparent; color: #aaa; font-size: 14px; font-weight: 500;
+      padding: 10px 22px; border-radius: 8px; border: 1px solid #2a2a2a; cursor: pointer;
+      font-family: var(--font); transition: all .15s; display: inline-flex; align-items: center; gap: 7px;
+    }
+    .btn-secondary:hover { background: #1a1a1a; color: #fff; }
+    .hero-command {
+      font-family: var(--mono); font-size: 13.5px; color: #555;
+      background: #111; border: 1px solid #222; border-radius: 8px;
+      padding: 10px 20px; display: inline-flex; align-items: center; gap: 10px;
+    }
+    .hero-command .prompt { color: #555; }
+    .hero-command .cmd { color: #ccc; }
+
+    /* ── SECTION COMMON ── */
+    section { padding: 96px 32px; }
+    .container { max-width: 1080px; margin: 0 auto; }
+    .section-label { font-size: 11.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 16px; }
+    .section-title { font-size: clamp(28px, 4vw, 44px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.12; margin-bottom: 16px; }
+    .section-sub { font-size: 17px; color: var(--text-muted); max-width: 540px; line-height: 1.7; }
+    hr.divider { border: none; border-top: 1px solid var(--border); margin: 0; }
+
+    /* ── QUICKSTART ── */
+    .quickstart { background: var(--bg-soft); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 72px 32px; }
+    .quickstart .container { display: flex; align-items: center; justify-content: space-between; gap: 48px; flex-wrap: wrap; }
+    .quickstart-text h2 { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 10px; }
+    .quickstart-text p { color: var(--text-muted); font-size: 15.5px; max-width: 440px; }
+    .command-block {
+      background: #0c0c0c; border-radius: 10px; padding: 18px 24px;
+      font-family: var(--mono); font-size: 14px; color: #ccc;
+      display: flex; align-items: center; gap: 12px;
+      border: 1px solid #222; flex-shrink: 0;
+    }
+    .command-block .dollar { color: #555; }
+    .copy-btn { background: #222; color: #888; border: none; padding: 4px 10px; border-radius: 5px; font-size: 11px; cursor: pointer; font-family: var(--font); margin-left: 16px; transition: all .15s; }
+    .copy-btn:hover { background: #333; color: #fff; }
+
+    /* ── TESTIMONIALS ── */
+    .testimonials-section { overflow: hidden; padding: 72px 0; background: var(--bg); border-top: 1px solid var(--border); }
+    .testimonials-section h2 { text-align: center; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 32px; }
+    .testimonial-track-wrap { overflow: hidden; -webkit-mask: linear-gradient(90deg, transparent, black 12%, black 88%, transparent); mask: linear-gradient(90deg, transparent, black 12%, black 88%, transparent); }
+    .testimonial-track { display: flex; gap: 16px; animation: scrollLeft 55s linear infinite; width: max-content; }
+    .testimonial-track:hover { animation-play-state: paused; }
+    @keyframes scrollLeft { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    .testimonial-card {
+      background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px 22px; width: 280px; flex-shrink: 0;
+    }
+    .testimonial-card .t-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .t-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #666, #333); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .t-name { font-size: 13.5px; font-weight: 600; }
+    .t-handle { font-size: 12px; color: var(--text-faint); }
+    .t-quote { font-size: 13.5px; color: var(--text-muted); line-height: 1.6; }
+
+    /* ── HOW IT WORKS ── */
+    .how-it-works { background: var(--bg); border-top: 1px solid var(--border); }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 56px; background: var(--border); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .step { background: var(--bg); padding: 36px 32px; }
+    .step-num { width: 32px; height: 32px; border-radius: 50%; background: var(--text); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; margin-bottom: 20px; }
+    .step h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.01em; }
+    .step p { font-size: 14.5px; color: var(--text-muted); line-height: 1.65; }
+    .step .step-example { margin-top: 16px; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; font-size: 13px; color: var(--text-muted); font-family: var(--mono); }
+
+    /* ── FEATURE GRID ── */
+    .feature-grid-section { background: var(--bg-soft); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-top: 48px; }
+    .feature-item { background: var(--bg-soft); padding: 28px 26px; }
+    .feature-item-icon { font-size: 20px; margin-bottom: 12px; }
+    .feature-item h4 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+    .feature-item p { font-size: 13.5px; color: var(--text-muted); line-height: 1.6; }
+
+    /* ── BIG FEATURE SECTIONS ── */
+    .big-feature { border-top: 1px solid var(--border); padding: 96px 32px; }
+    .big-feature.alt { background: var(--bg-soft); }
+    .big-feature .inner { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; max-width: 1080px; margin: 0 auto; }
+    .big-feature .inner.reverse { direction: rtl; }
+    .big-feature .inner.reverse > * { direction: ltr; }
+    .big-feature .feature-text h2 { font-size: clamp(24px, 3.5vw, 38px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; margin-bottom: 16px; }
+    .big-feature .feature-text p { font-size: 16px; color: var(--text-muted); line-height: 1.75; margin-bottom: 14px; }
+    .feature-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+    .feature-tag { font-size: 12.5px; font-weight: 500; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; color: var(--text-muted); }
+
+    /* Visual panels */
+    .visual-panel { background: var(--bg-soft); border: 1px solid var(--border); border-radius: 14px; padding: 24px; overflow: hidden; }
+    .big-feature.alt .visual-panel { background: var(--bg); }
+
+    /* Org Chart */
+    .org-chart { font-size: 13px; }
+    .org-node { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; }
+    .org-node .dot { width: 8px; height: 8px; border-radius: 50%; background: #111; flex-shrink: 0; }
+    .org-node .dot.blue { background: #3b82f6; }
+    .org-node .dot.green { background: #10b981; }
+    .org-node .dot.purple { background: #8b5cf6; }
+    .org-node .dot.orange { background: #f59e0b; }
+    .org-node-role { font-weight: 600; font-size: 12.5px; }
+    .org-node-name { color: var(--text-faint); font-size: 12px; }
+    .org-indent { margin-left: 24px; }
+
+    /* Goal hierarchy */
+    .goal-item { display: flex; gap: 12px; margin-bottom: 16px; }
+    .goal-icon { font-size: 16px; flex-shrink: 0; margin-top: 2px; }
+    .goal-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--text-faint); margin-bottom: 2px; }
+    .goal-text { font-size: 13.5px; font-weight: 500; }
+
+    /* Timeline */
+    .timeline { }
+    .timeline-row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+    .timeline-label { font-size: 12px; font-weight: 600; width: 110px; flex-shrink: 0; }
+    .timeline-bar-wrap { flex: 1; height: 28px; background: var(--border); border-radius: 6px; overflow: hidden; position: relative; display: flex; }
+    .timeline-seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.9); border-radius: 4px; }
+    .timeline-freq { font-size: 11px; color: var(--text-faint); width: 55px; flex-shrink: 0; text-align: right; }
+
+    /* Cost table */
+    .cost-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .cost-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--text-faint); padding: 0 12px 10px; }
+    .cost-table td { padding: 10px 12px; border-top: 1px solid var(--border); }
+    .cost-table tr:first-child td { border-top: none; }
+    .budget-bar { height: 4px; background: var(--border); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+    .budget-fill { height: 100%; border-radius: 99px; background: #111; }
+
+    /* Company cards */
+    .company-cards { display: flex; flex-direction: column; gap: 10px; }
+    .company-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
+    .company-name { font-size: 13.5px; font-weight: 600; }
+    .company-meta { font-size: 12px; color: var(--text-faint); margin-top: 2px; }
+    .company-badge { font-size: 11.5px; background: var(--bg-soft); border: 1px solid var(--border); padding: 3px 8px; border-radius: 5px; color: var(--text-muted); }
+
+    /* Ticket */
+    .ticket-panel { font-size: 13px; }
+    .ticket-id { font-size: 11px; color: var(--text-faint); margin-bottom: 8px; font-family: var(--mono); }
+    .ticket-title { font-size: 15px; font-weight: 700; margin-bottom: 16px; }
+    .ticket-msg { display: flex; gap: 8px; margin-bottom: 10px; }
+    .ticket-avatar { width: 26px; height: 26px; border-radius: 50%; background: #333; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .ticket-bubble { background: var(--bg-soft); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 12.5px; color: var(--text-muted); flex: 1; }
+    .ticket-bubble.you { background: var(--text); color: #fff; border-color: var(--text); }
+    .trace { margin-top: 14px; background: #0c0c0c; border-radius: 8px; padding: 12px 14px; font-family: var(--mono); font-size: 12px; }
+    .trace-item { display: flex; gap: 8px; margin-bottom: 6px; align-items: center; color: #888; }
+    .trace-item .fn { color: #aaa; }
+    .trace-item .ok { color: #4ade80; font-size: 10px; }
+    .trace-item .running { color: #fbbf24; font-size: 10px; }
+
+    /* ── COMPARISON ── */
+    .comparison { border-top: 1px solid var(--border); background: var(--bg); }
+    .comparison-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-top: 48px; }
+    .comparison-header { background: var(--bg-soft); padding: 16px 24px; font-size: 13px; font-weight: 700; text-align: center; }
+    .comparison-header.bad { color: #888; }
+    .comparison-header.good { color: var(--text); }
+    .comparison-row-bad, .comparison-row-good { background: var(--bg); padding: 16px 24px; border-top: 1px solid var(--border); display: flex; align-items: flex-start; gap: 10px; font-size: 14px; }
+    .comparison-row-bad { color: var(--text-muted); }
+    .comparison-row-good { color: var(--text); font-weight: 500; }
+    .x-icon { color: #ef4444; font-size: 14px; flex-shrink: 0; margin-top: 2px; }
+    .check-icon { color: #10b981; font-size: 14px; flex-shrink: 0; margin-top: 2px; }
+
+    /* ── UNDER THE HOOD ── */
+    .under-hood { border-top: 1px solid var(--border); background: var(--bg-soft); }
+    .hood-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-top: 48px; }
+    .hood-item { background: var(--bg-soft); padding: 28px; }
+    .hood-item h4 { font-size: 14.5px; font-weight: 700; margin-bottom: 8px; }
+    .hood-item p { font-size: 13.5px; color: var(--text-muted); line-height: 1.6; }
+
+    /* ── NOT SECTION ── */
+    .not-section { border-top: 1px solid var(--border); background: var(--bg); }
+    .not-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 48px; }
+    .not-item { border: 1px solid var(--border); border-radius: 12px; padding: 22px; }
+    .not-item h4 { font-size: 14.5px; font-weight: 700; margin-bottom: 6px; }
+    .not-item p { font-size: 13.5px; color: var(--text-muted); line-height: 1.6; }
+    .not-label { display: inline-block; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; background: #f1f1ef; color: #888; border-radius: 4px; padding: 2px 7px; margin-bottom: 10px; }
+
+    /* ── FAQ ── */
+    .faq-section { border-top: 1px solid var(--border); background: var(--bg-soft); }
+    .faq-list { max-width: 680px; margin: 48px auto 0; }
+    .faq-item { border-top: 1px solid var(--border); }
+    .faq-question { padding: 20px 0; font-size: 15.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .faq-question:hover { color: var(--text-muted); }
+    .faq-answer { padding-bottom: 20px; font-size: 14.5px; color: var(--text-muted); line-height: 1.75; display: none; }
+    .faq-item.open .faq-answer { display: block; }
+    .faq-chevron { transition: transform .2s; flex-shrink: 0; }
+    .faq-item.open .faq-chevron { transform: rotate(45deg); }
+
+    /* ── CTA BOTTOM ── */
+    .cta-section {
+      background: #0c0c0c; padding: 96px 32px; text-align: center;
+      border-top: 1px solid #1a1a1a;
+    }
+    .cta-section h2 { font-size: clamp(28px, 5vw, 52px); font-weight: 800; color: #fff; letter-spacing: -0.03em; margin-bottom: 16px; }
+    .cta-section p { font-size: 17px; color: #666; margin-bottom: 36px; }
+
+    /* ── FOOTER ── */
+    footer { background: #0c0c0c; border-top: 1px solid #1a1a1a; padding: 56px 32px 32px; }
+    .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr; gap: 48px; max-width: 1080px; margin: 0 auto 48px; }
+    .footer-brand p { font-size: 13.5px; color: #666; line-height: 1.7; margin-top: 12px; max-width: 220px; }
+    .footer-col h5 { font-size: 12px; font-weight: 700; color: #aaa; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 14px; }
+    .footer-col a { display: block; font-size: 13.5px; color: #666; margin-bottom: 8px; transition: color .15s; }
+    .footer-col a:hover { color: #fff; }
+    .footer-bottom { max-width: 1080px; margin: 0 auto; padding-top: 24px; border-top: 1px solid #1a1a1a; display: flex; align-items: center; justify-content: space-between; }
+    .footer-bottom p { font-size: 12.5px; color: #555; }
+    .footer-bottom-links { display: flex; gap: 16px; }
+    .footer-bottom-links a { font-size: 12.5px; color: #555; transition: color .15s; }
+    .footer-bottom-links a:hover { color: #fff; }
+
+    /* ── IDENTITY PILLARS ── */
+    .pillars { margin-top: 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 800px; }
+    .pillar { border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
+    .pillar h4 { font-size: 14.5px; font-weight: 700; margin-bottom: 6px; }
+    .pillar p { font-size: 13.5px; color: var(--text-muted); line-height: 1.6; }
+    .pillar-icon { font-size: 18px; margin-bottom: 10px; }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      nav { padding: 0 16px; }
+      .nav-links { display: none; }
+      section { padding: 64px 20px; }
+      .big-feature .inner { grid-template-columns: 1fr; gap: 40px; }
+      .big-feature .inner.reverse { direction: ltr; }
+      .steps { grid-template-columns: 1fr; }
+      .feature-grid { grid-template-columns: 1fr 1fr; }
+      .comparison-grid { grid-template-columns: 1fr; }
+      .hood-grid { grid-template-columns: 1fr 1fr; }
+      .not-grid { grid-template-columns: 1fr 1fr; }
+      .footer-grid { grid-template-columns: 1fr 1fr; gap: 32px; }
+      .pillars { grid-template-columns: 1fr; }
+      .quickstart .container { flex-direction: column; }
+    }
   </style>
 </head>
 <body>
 
-<!-- Sidebar -->
-<aside class="sidebar">
-  <div class="p-5 border-b border-[#1e1e2e]">
-    <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: linear-gradient(135deg,#6366f1,#8b5cf6)">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-      </div>
-      <div>
-        <div class="font-bold text-white text-sm">NeuralCore</div>
-        <div class="text-xs text-[#94a3b8]">AI Platform</div>
-      </div>
-    </div>
+<!-- ── NAV ── -->
+<nav>
+  <a href="/" class="nav-logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+      <polyline points="7.5 4.21 12 6.81 16.5 4.21"/>
+      <polyline points="7.5 19.79 7.5 14.6 3 12"/>
+      <polyline points="21 12 16.5 14.6 16.5 19.79"/>
+      <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+      <line x1="12" y1="22.08" x2="12" y2="12"/>
+    </svg>
+    Paperclip
+  </a>
+  <div class="nav-links">
+    <a href="#">Blog</a>
+    <a href="#">Docs</a>
+    <a href="#">GitHub</a>
   </div>
-
-  <nav class="flex-1 p-3 mt-2">
-    <div class="text-[10px] font-semibold text-[#475569] uppercase tracking-widest px-2 mb-2">Overview</div>
-    <a class="nav-item active" onclick="showSection('dashboard', this)">
-      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
-      대시보드
-    </a>
-    <a class="nav-item" onclick="showSection('models', this)">
-      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.22 4.22l2.12 2.12m11.32 11.32l2.12 2.12M2 12h3m14 0h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
-      AI 모델
-    </a>
-    <a class="nav-item" onclick="showSection('api', this)">
-      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-      API 관리
-    </a>
-
-    <div class="text-[10px] font-semibold text-[#475569] uppercase tracking-widest px-2 mb-2 mt-5">Business</div>
-    <a class="nav-item" onclick="showSection('customers', this)">
-      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      고객
-    </a>
-    <a class="nav-item" onclick="showSection('revenue', this)">
-      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-      매출 / 청구
-    </a>
-    <a class="nav-item" onclick="showSection('team', this)">
-      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      팀 관리
-    </a>
-
-    <div class="text-[10px] font-semibold text-[#475569] uppercase tracking-widest px-2 mb-2 mt-5">Infra</div>
-    <a class="nav-item" onclick="showSection('infrastructure', this)">
-      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-      인프라
-    </a>
-    <a class="nav-item" onclick="showSection('logs', this)">
-      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-      로그
-    </a>
-  </nav>
-
-  <div class="p-4 border-t border-[#1e1e2e]">
-    <div class="flex items-center gap-3">
-      <div class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-xs font-bold text-white">YK</div>
-      <div class="flex-1 min-w-0">
-        <div class="text-sm font-medium text-white truncate">Yoon Kim</div>
-        <div class="text-xs text-[#64748b]">CEO & Founder</div>
-      </div>
-      <span class="status-dot online pulse"></span>
-    </div>
+  <div class="nav-right">
+    <button class="nav-btn nav-btn-ghost">llms.txt</button>
+    <button class="nav-btn nav-btn-star">⭐ Star</button>
   </div>
-</aside>
+</nav>
 
-<!-- Main Content -->
-<main class="main">
-  <!-- Top Bar -->
-  <div class="sticky top-0 z-40 bg-[#0f0f13] border-b border-[#1e1e2e] px-6 py-3 flex items-center justify-between">
-    <div>
-      <h1 id="page-title" class="text-lg font-semibold text-white">대시보드</h1>
-      <p class="text-xs text-[#64748b]">2026년 4월 25일 기준</p>
-    </div>
-    <div class="flex items-center gap-3">
-      <div class="relative">
-        <input type="text" placeholder="검색..." class="pl-9 pr-4 py-2 text-sm w-48" />
-        <svg class="absolute left-2.5 top-2.5 w-4 h-4 text-[#64748b]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      </div>
-      <button class="btn btn-ghost text-xs relative" onclick="toggleNotif()">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-        <span class="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] rounded-full w-4 h-4 flex items-center justify-center font-bold">3</span>
-      </button>
-      <button class="btn btn-primary text-xs" onclick="showSection('models', document.querySelector('[onclick*=models]'))">
-        + 새 모델 배포
-      </button>
-    </div>
+<!-- ── HERO ── -->
+<section class="hero">
+  <div class="hero-eyebrow">Open Source · Self-Hosted · MIT License</div>
+  <h1>Paperclip: The human control plane<br><span>for AI labor</span></h1>
+  <p class="hero-sub">Hire AI employees, align them to your goals, and run an autonomous company—with full oversight, budgets, and governance.</p>
+  <div class="hero-ctas">
+    <button class="btn-primary">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>
+      Get started
+    </button>
+    <button class="btn-secondary">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+      GitHub
+    </button>
   </div>
+  <div class="hero-command">
+    <span class="prompt">$</span>
+    <span class="cmd">npx paperclipai onboard --yes</span>
+    <button class="copy-btn" onclick="navigator.clipboard.writeText('npx paperclipai onboard --yes');this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1500)">Copy</button>
+  </div>
+</section>
 
-  <div class="p-6">
-
-    <!-- ===== DASHBOARD SECTION ===== -->
-    <div id="section-dashboard" class="section active">
-      <!-- Metric Cards -->
-      <div class="grid grid-cols-4 gap-4 mb-6">
-        <div class="metric-card purple">
-          <div class="text-xs text-[#94a3b8] mb-1">월 반복 매출 (MRR)</div>
-          <div class="text-2xl font-bold text-white mt-1">₩284,500,000</div>
-          <div class="flex items-center gap-1 mt-2">
-            <span class="badge badge-green">▲ +18.4%</span>
-            <span class="text-xs text-[#64748b]">전월 대비</span>
-          </div>
-        </div>
-        <div class="metric-card green">
-          <div class="text-xs text-[#94a3b8] mb-1">활성 고객사</div>
-          <div class="text-2xl font-bold text-white mt-1">1,847</div>
-          <div class="flex items-center gap-1 mt-2">
-            <span class="badge badge-green">▲ +124</span>
-            <span class="text-xs text-[#64748b]">이번 달</span>
-          </div>
-        </div>
-        <div class="metric-card blue">
-          <div class="text-xs text-[#94a3b8] mb-1">API 호출 (오늘)</div>
-          <div class="text-2xl font-bold text-white mt-1">48.3M</div>
-          <div class="flex items-center gap-1 mt-2">
-            <span class="badge badge-green">▲ +7.2%</span>
-            <span class="text-xs text-[#64748b]">어제 대비</span>
-          </div>
-        </div>
-        <div class="metric-card orange">
-          <div class="text-xs text-[#94a3b8] mb-1">평균 응답 속도</div>
-          <div class="text-2xl font-bold text-white mt-1">127ms</div>
-          <div class="flex items-center gap-1 mt-2">
-            <span class="badge badge-green">▼ -12ms</span>
-            <span class="text-xs text-[#64748b]">최적화 이후</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Charts Row -->
-      <div class="grid grid-cols-3 gap-4 mb-6">
-        <div class="card p-5 col-span-2">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <div class="font-semibold text-white">매출 추이</div>
-              <div class="text-xs text-[#64748b]">최근 12개월 MRR</div>
-            </div>
-            <div class="flex gap-2">
-              <button class="btn btn-ghost text-xs">월별</button>
-              <button class="btn btn-primary text-xs">분기별</button>
-            </div>
-          </div>
-          <canvas id="revenueChart" height="100"></canvas>
-        </div>
-        <div class="card p-5">
-          <div class="font-semibold text-white mb-1">플랜별 고객 분포</div>
-          <div class="text-xs text-[#64748b] mb-4">총 1,847개 고객사</div>
-          <canvas id="planChart" height="160"></canvas>
-          <div class="mt-4 space-y-2">
-            <div class="flex items-center justify-between text-xs">
-              <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-indigo-400 inline-block"></span> Enterprise</div>
-              <span class="text-[#94a3b8]">312 (17%)</span>
-            </div>
-            <div class="flex items-center justify-between text-xs">
-              <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-purple-400 inline-block"></span> Pro</div>
-              <span class="text-[#94a3b8]">896 (48%)</span>
-            </div>
-            <div class="flex items-center justify-between text-xs">
-              <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-blue-400 inline-block"></span> Starter</div>
-              <span class="text-[#94a3b8]">639 (35%)</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Models Status + Recent Activity -->
-      <div class="grid grid-cols-3 gap-4">
-        <div class="card p-5 col-span-2">
-          <div class="font-semibold text-white mb-4">모델 성능 현황</div>
-          <div class="space-y-4">
-            <div>
-              <div class="flex justify-between text-sm mb-1">
-                <span class="text-[#e2e8f0]">NeuralCore-Ultra-v3</span>
-                <span class="text-[#94a3b8]">99.97% 가동률</span>
-              </div>
-              <div class="progress-bar"><div class="progress-fill bg-indigo-500" style="width:99.97%"></div></div>
-            </div>
-            <div>
-              <div class="flex justify-between text-sm mb-1">
-                <span class="text-[#e2e8f0]">NeuralCore-Fast-v2</span>
-                <span class="text-[#94a3b8]">99.91% 가동률</span>
-              </div>
-              <div class="progress-bar"><div class="progress-fill bg-purple-500" style="width:99.91%"></div></div>
-            </div>
-            <div>
-              <div class="flex justify-between text-sm mb-1">
-                <span class="text-[#e2e8f0]">NeuralCore-Vision-v1</span>
-                <span class="text-[#94a3b8]">98.40% 가동률</span>
-              </div>
-              <div class="progress-bar"><div class="progress-fill bg-blue-500" style="width:98.4%"></div></div>
-            </div>
-            <div>
-              <div class="flex justify-between text-sm mb-1">
-                <span class="text-[#e2e8f0]">NeuralCore-Embed-v2</span>
-                <span class="text-[#94a3b8]">100% 가동률</span>
-              </div>
-              <div class="progress-bar"><div class="progress-fill bg-green-500" style="width:100%"></div></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card p-5">
-          <div class="font-semibold text-white mb-4">최근 활동</div>
-          <div class="space-y-3">
-            <div class="flex gap-3">
-              <div class="w-2 h-2 rounded-full bg-green-400 mt-1.5 flex-shrink-0"></div>
-              <div>
-                <div class="text-xs text-[#e2e8f0]">신규 Enterprise 고객</div>
-                <div class="text-[10px] text-[#64748b]">Samsung SDS — 5분 전</div>
-              </div>
-            </div>
-            <div class="flex gap-3">
-              <div class="w-2 h-2 rounded-full bg-indigo-400 mt-1.5 flex-shrink-0"></div>
-              <div>
-                <div class="text-xs text-[#e2e8f0]">모델 v3.2 배포 완료</div>
-                <div class="text-[10px] text-[#64748b]">Ultra 모델 — 23분 전</div>
-              </div>
-            </div>
-            <div class="flex gap-3">
-              <div class="w-2 h-2 rounded-full bg-yellow-400 mt-1.5 flex-shrink-0"></div>
-              <div>
-                <div class="text-xs text-[#e2e8f0]">API 레이트 리밋 경고</div>
-                <div class="text-[10px] text-[#64748b]">고객 #1204 — 1시간 전</div>
-              </div>
-            </div>
-            <div class="flex gap-3">
-              <div class="w-2 h-2 rounded-full bg-green-400 mt-1.5 flex-shrink-0"></div>
-              <div>
-                <div class="text-xs text-[#e2e8f0]">결제 성공 ₩12.4M</div>
-                <div class="text-[10px] text-[#64748b]">LG CNS — 2시간 전</div>
-              </div>
-            </div>
-            <div class="flex gap-3">
-              <div class="w-2 h-2 rounded-full bg-red-400 mt-1.5 flex-shrink-0"></div>
-              <div>
-                <div class="text-xs text-[#e2e8f0]">Vision 모델 지연 감지</div>
-                <div class="text-[10px] text-[#64748b]">P95 = 340ms — 3시간 전</div>
-              </div>
-            </div>
-            <div class="flex gap-3">
-              <div class="w-2 h-2 rounded-full bg-green-400 mt-1.5 flex-shrink-0"></div>
-              <div>
-                <div class="text-xs text-[#e2e8f0]">신규 API 키 발급 x8</div>
-                <div class="text-[10px] text-[#64748b]">스타터 플랜 — 4시간 전</div>
-              </div>
-            </div>
-          </div>
-        </div>
+<!-- ── QUICKSTART ── -->
+<div class="quickstart">
+  <div class="container">
+    <div class="quickstart-text">
+      <h2>Open source. Self-hosted. No account required.</h2>
+      <p>Run Paperclip on your own machine in seconds. Bring your own API keys, agents, and goals. Zero vendor lock-in.</p>
+      <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap;">
+        <a href="#" style="font-size:13.5px;font-weight:600;color:#111;text-decoration:underline;text-underline-offset:3px;">Read the installation guide →</a>
       </div>
     </div>
-
-    <!-- ===== MODELS SECTION ===== -->
-    <div id="section-models" class="section">
-      <div class="flex items-center justify-between mb-6">
-        <div>
-          <div class="text-[#94a3b8] text-sm">4개의 모델 운영 중</div>
-        </div>
-        <button class="btn btn-primary text-sm" onclick="openDeployModal()">+ 새 모델 배포</button>
-      </div>
-
-      <div class="grid grid-cols-2 gap-4 mb-6">
-        <!-- Model Cards -->
-        <div class="card p-5">
-          <div class="flex items-start justify-between mb-3">
-            <div>
-              <div class="font-semibold text-white">NeuralCore-Ultra-v3</div>
-              <div class="text-xs text-[#64748b] mt-0.5">최고 성능 범용 LLM · 300B params</div>
-            </div>
-            <span class="badge badge-green flex items-center gap-1"><span class="status-dot online"></span> 운영 중</span>
-          </div>
-          <div class="grid grid-cols-3 gap-3 mb-4">
-            <div class="bg-[#0f0f13] rounded-lg p-3 text-center">
-              <div class="text-xs text-[#64748b]">오늘 요청</div>
-              <div class="text-sm font-bold text-white mt-1">28.1M</div>
-            </div>
-            <div class="bg-[#0f0f13] rounded-lg p-3 text-center">
-              <div class="text-xs text-[#64748b]">P50 레이턴시</div>
-              <div class="text-sm font-bold text-white mt-1">89ms</div>
-            </div>
-            <div class="bg-[#0f0f13] rounded-lg p-3 text-center">
-              <div class="text-xs text-[#64748b]">에러율</div>
-              <div class="text-sm font-bold text-green-400 mt-1">0.003%</div>
-            </div>
-          </div>
-          <div class="flex gap-2 flex-wrap">
-            <span class="badge badge-purple">Text Generation</span>
-            <span class="badge badge-blue">Function Calling</span>
-            <span class="badge badge-yellow">128K Context</span>
-          </div>
-          <div class="flex gap-2 mt-4">
-            <button class="btn btn-ghost text-xs flex-1">설정</button>
-            <button class="btn btn-ghost text-xs flex-1">로그 보기</button>
-            <button class="btn btn-primary text-xs flex-1">스케일링</button>
-          </div>
-        </div>
-
-        <div class="card p-5">
-          <div class="flex items-start justify-between mb-3">
-            <div>
-              <div class="font-semibold text-white">NeuralCore-Fast-v2</div>
-              <div class="text-xs text-[#64748b] mt-0.5">저레이턴시 경량 LLM · 8B params</div>
-            </div>
-            <span class="badge badge-green flex items-center gap-1"><span class="status-dot online"></span> 운영 중</span>
-          </div>
-          <div class="grid grid-cols-3 gap-3 mb-4">
-            <div class="bg-[#0f0f13] rounded-lg p-3 text-center">
-              <div class="text-xs text-[#64748b]">오늘 요청</div>
-              <div class="text-sm font-bold text-white mt-1">15.8M</div>
-            </div>
-            <div class="bg-[#0f0f13] rounded-lg p-3 text-center">
-              <div class="text-xs text-[#64748b]">P50 레이턴시</div>
-              <div class="text-sm font-bold text-white mt-1">22ms</div>
-            </div>
-            <div class="bg-[#0f0f13] rounded-lg p-3 text-center">
-              <div class="text-xs text-[#64748b]">에러율</div>
-              <div class="text-sm font-bold text-green-400 mt-1">0.009%</div>
-            </div>
-          </div>
-          <div class="flex gap-2 flex-wrap">
-            <span class="badge badge-purple">Text Generation</span>
-            <span class="badge badge-green">Low Latency</span>
-            <span class="badge badge-yellow">32K Context</span>
-          </div>
-          <div class="flex gap-2 mt-4">
-            <button class="btn btn-ghost text-xs flex-1">설정</button>
-            <button class="btn btn-ghost text-xs flex-1">로그 보기</button>
-            <button class="btn btn-primary text-xs flex-1">스케일링</button>
-          </div>
-        </div>
-
-        <div class="card p-5">
-          <div class="flex items-start justify-between mb-3">
-            <div>
-              <div class="font-semibold text-white">NeuralCore-Vision-v1</div>
-              <div class="text-xs text-[#64748b] mt-0.5">멀티모달 이미지·텍스트 모델 · 72B params</div>
-            </div>
-            <span class="badge badge-yellow flex items-center gap-1"><span class="status-dot degraded"></span> 점검 중</span>
-          </div>
-          <div class="grid grid-cols-3 gap-3 mb-4">
-            <div class="bg-[#0f0f13] rounded-lg p-3 text-center">
-              <div class="text-xs text-[#64748b]">오늘 요청</div>
-              <div class="text-sm font-bold text-white mt-1">3.9M</div>
-            </div>
-            <div class="bg-[#0f0f13] rounded-lg p-3 text-center">
-              <div class="text-xs text-[#64748b]">P50 레이턴시</div>
-              <div class="text-sm font-bold text-yellow-400 mt-1">340ms</div>
-            </div>
-            <div class="bg-[#0f0f13] rounded-lg p-3 text-center">
-              <div class="text-xs text-[#64748b]">에러율</div>
-              <div class="text-sm font-bold text-yellow-400 mt-1">0.18%</div>
-            </div>
-          </div>
-          <div class="flex gap-2 flex-wrap">
-            <span class="badge badge-blue">Vision</span>
-            <span class="badge badge-purple">Multimodal</span>
-            <span class="badge badge-yellow">64K Context</span>
-          </div>
-          <div class="flex gap-2 mt-4">
-            <button class="btn btn-ghost text-xs flex-1">설정</button>
-            <button class="btn btn-ghost text-xs flex-1">로그 보기</button>
-            <button class="btn btn-danger text-xs flex-1">긴급 점검</button>
-          </div>
-        </div>
-
-        <div class="card p-5">
-          <div class="flex items-start justify-between mb-3">
-            <div>
-              <div class="font-semibold text-white">NeuralCore-Embed-v2</div>
-              <div class="text-xs text-[#64748b] mt-0.5">텍스트 임베딩 · 벡터 검색</div>
-            </div>
-            <span class="badge badge-green flex items-center gap-1"><span class="status-dot online"></span> 운영 중</span>
-          </div>
-          <div class="grid grid-cols-3 gap-3 mb-4">
-            <div class="bg-[#0f0f13] rounded-lg p-3 text-center">
-              <div class="text-xs text-[#64748b]">오늘 요청</div>
-              <div class="text-sm font-bold text-white mt-1">0.5M</div>
-            </div>
-            <div class="bg-[#0f0f13] rounded-lg p-3 text-center">
-              <div class="text-xs text-[#64748b]">P50 레이턴시</div>
-              <div class="text-sm font-bold text-white mt-1">8ms</div>
-            </div>
-            <div class="bg-[#0f0f13] rounded-lg p-3 text-center">
-              <div class="text-xs text-[#64748b]">에러율</div>
-              <div class="text-sm font-bold text-green-400 mt-1">0.000%</div>
-            </div>
-          </div>
-          <div class="flex gap-2 flex-wrap">
-            <span class="badge badge-green">Embedding</span>
-            <span class="badge badge-blue">1536-dim</span>
-            <span class="badge badge-purple">Batch API</span>
-          </div>
-          <div class="flex gap-2 mt-4">
-            <button class="btn btn-ghost text-xs flex-1">설정</button>
-            <button class="btn btn-ghost text-xs flex-1">로그 보기</button>
-            <button class="btn btn-primary text-xs flex-1">스케일링</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- API Usage Chart -->
-      <div class="card p-5">
-        <div class="font-semibold text-white mb-4">모델별 API 호출량 (최근 7일)</div>
-        <canvas id="modelUsageChart" height="60"></canvas>
-      </div>
-    </div>
-
-    <!-- ===== API SECTION ===== -->
-    <div id="section-api" class="section">
-      <div class="grid grid-cols-4 gap-4 mb-6">
-        <div class="card p-4">
-          <div class="text-xs text-[#94a3b8]">발급된 API 키</div>
-          <div class="text-2xl font-bold text-white mt-1">3,214</div>
-          <div class="badge badge-green mt-2">+48 이번 주</div>
-        </div>
-        <div class="card p-4">
-          <div class="text-xs text-[#94a3b8]">오늘 총 요청</div>
-          <div class="text-2xl font-bold text-white mt-1">48.3M</div>
-          <div class="badge badge-green mt-2">▲ +7.2%</div>
-        </div>
-        <div class="card p-4">
-          <div class="text-xs text-[#94a3b8]">평균 응답 시간</div>
-          <div class="text-2xl font-bold text-white mt-1">127ms</div>
-          <div class="badge badge-green mt-2">▼ -12ms</div>
-        </div>
-        <div class="card p-4">
-          <div class="text-xs text-[#94a3b8]">에러율 (전체)</div>
-          <div class="text-2xl font-bold text-white mt-1">0.04%</div>
-          <div class="badge badge-green mt-2">정상 범위</div>
-        </div>
-      </div>
-
-      <div class="card p-5 mb-4">
-        <div class="flex items-center justify-between mb-4">
-          <div class="font-semibold text-white">API 키 관리</div>
-          <button class="btn btn-primary text-xs" onclick="addApiKey()">+ API 키 생성</button>
-        </div>
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="text-xs text-[#64748b] border-b border-[#1e1e2e]">
-              <th class="text-left pb-3">이름</th>
-              <th class="text-left pb-3">고객사</th>
-              <th class="text-left pb-3">플랜</th>
-              <th class="text-left pb-3">오늘 호출</th>
-              <th class="text-left pb-3">한도</th>
-              <th class="text-left pb-3">상태</th>
-              <th class="text-left pb-3">마지막 사용</th>
-              <th class="pb-3"></th>
-            </tr>
-          </thead>
-          <tbody id="api-keys-table">
-            <tr class="table-row border-b border-[#1e1e2e]">
-              <td class="py-3 font-mono text-xs text-indigo-400">nc-prod-sk-***4f2a</td>
-              <td class="py-3 text-[#e2e8f0]">Samsung SDS</td>
-              <td class="py-3"><span class="badge badge-purple">Enterprise</span></td>
-              <td class="py-3 text-[#e2e8f0]">8.4M</td>
-              <td class="py-3"><div class="flex items-center gap-2"><div class="progress-bar w-16"><div class="progress-fill bg-indigo-500" style="width:84%"></div></div><span class="text-xs text-[#94a3b8]">84%</span></div></td>
-              <td class="py-3"><span class="badge badge-green">활성</span></td>
-              <td class="py-3 text-xs text-[#64748b]">방금 전</td>
-              <td class="py-3"><button class="btn btn-ghost text-xs">관리</button></td>
-            </tr>
-            <tr class="table-row border-b border-[#1e1e2e]">
-              <td class="py-3 font-mono text-xs text-indigo-400">nc-prod-sk-***9c3b</td>
-              <td class="py-3 text-[#e2e8f0]">LG CNS</td>
-              <td class="py-3"><span class="badge badge-purple">Enterprise</span></td>
-              <td class="py-3 text-[#e2e8f0]">6.1M</td>
-              <td class="py-3"><div class="flex items-center gap-2"><div class="progress-bar w-16"><div class="progress-fill bg-indigo-500" style="width:61%"></div></div><span class="text-xs text-[#94a3b8]">61%</span></div></td>
-              <td class="py-3"><span class="badge badge-green">활성</span></td>
-              <td class="py-3 text-xs text-[#64748b]">3분 전</td>
-              <td class="py-3"><button class="btn btn-ghost text-xs">관리</button></td>
-            </tr>
-            <tr class="table-row border-b border-[#1e1e2e]">
-              <td class="py-3 font-mono text-xs text-indigo-400">nc-prod-sk-***7e1d</td>
-              <td class="py-3 text-[#e2e8f0]">Kakao Brain</td>
-              <td class="py-3"><span class="badge badge-blue">Pro</span></td>
-              <td class="py-3 text-[#e2e8f0]">2.3M</td>
-              <td class="py-3"><div class="flex items-center gap-2"><div class="progress-bar w-16"><div class="progress-fill bg-yellow-500" style="width:92%"></div></div><span class="text-xs text-yellow-400">92%</span></div></td>
-              <td class="py-3"><span class="badge badge-yellow">한도 근접</span></td>
-              <td class="py-3 text-xs text-[#64748b]">12분 전</td>
-              <td class="py-3"><button class="btn btn-ghost text-xs">관리</button></td>
-            </tr>
-            <tr class="table-row border-b border-[#1e1e2e]">
-              <td class="py-3 font-mono text-xs text-indigo-400">nc-test-sk-***2a8f</td>
-              <td class="py-3 text-[#e2e8f0]">Naver Cloud</td>
-              <td class="py-3"><span class="badge badge-blue">Pro</span></td>
-              <td class="py-3 text-[#e2e8f0]">1.8M</td>
-              <td class="py-3"><div class="flex items-center gap-2"><div class="progress-bar w-16"><div class="progress-fill bg-indigo-500" style="width:36%"></div></div><span class="text-xs text-[#94a3b8]">36%</span></div></td>
-              <td class="py-3"><span class="badge badge-green">활성</span></td>
-              <td class="py-3 text-xs text-[#64748b]">1시간 전</td>
-              <td class="py-3"><button class="btn btn-ghost text-xs">관리</button></td>
-            </tr>
-            <tr class="table-row">
-              <td class="py-3 font-mono text-xs text-[#64748b]">nc-prod-sk-***5b3c</td>
-              <td class="py-3 text-[#64748b]">Hyundai AutoEver</td>
-              <td class="py-3"><span class="badge badge-green">Starter</span></td>
-              <td class="py-3 text-[#64748b]">0</td>
-              <td class="py-3"><div class="flex items-center gap-2"><div class="progress-bar w-16"><div class="progress-fill bg-gray-500" style="width:0%"></div></div><span class="text-xs text-[#94a3b8]">0%</span></div></td>
-              <td class="py-3"><span class="badge badge-red">비활성</span></td>
-              <td class="py-3 text-xs text-[#64748b]">14일 전</td>
-              <td class="py-3"><button class="btn btn-ghost text-xs">관리</button></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="card p-5">
-        <div class="font-semibold text-white mb-4">시간별 API 호출 (오늘)</div>
-        <canvas id="apiHourlyChart" height="60"></canvas>
-      </div>
-    </div>
-
-    <!-- ===== CUSTOMERS SECTION ===== -->
-    <div id="section-customers" class="section">
-      <div class="flex items-center justify-between mb-6">
-        <div class="flex gap-3">
-          <input type="text" placeholder="고객사 검색..." class="text-sm w-56" />
-          <select class="text-sm">
-            <option>전체 플랜</option>
-            <option>Enterprise</option>
-            <option>Pro</option>
-            <option>Starter</option>
-          </select>
-          <select class="text-sm">
-            <option>최신순</option>
-            <option>매출 높은순</option>
-            <option>API 호출순</option>
-          </select>
-        </div>
-        <button class="btn btn-primary text-sm">+ 고객사 추가</button>
-      </div>
-
-      <div class="card">
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="text-xs text-[#64748b] border-b border-[#1e1e2e]">
-              <th class="text-left p-4">고객사</th>
-              <th class="text-left p-4">플랜</th>
-              <th class="text-left p-4">월 매출</th>
-              <th class="text-left p-4">API 호출/월</th>
-              <th class="text-left p-4">사용 모델</th>
-              <th class="text-left p-4">상태</th>
-              <th class="text-left p-4">가입일</th>
-              <th class="p-4"></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="table-row border-b border-[#1e1e2e] cursor-pointer">
-              <td class="p-4">
-                <div class="flex items-center gap-3">
-                  <div class="w-8 h-8 rounded-lg bg-blue-900 flex items-center justify-center text-xs font-bold text-blue-300">SS</div>
-                  <div>
-                    <div class="font-medium text-white">Samsung SDS</div>
-                    <div class="text-xs text-[#64748b]">samsung-sds.ai</div>
-                  </div>
-                </div>
-              </td>
-              <td class="p-4"><span class="badge badge-purple">Enterprise</span></td>
-              <td class="p-4 font-medium text-white">₩48,000,000</td>
-              <td class="p-4 text-[#94a3b8]">248M</td>
-              <td class="p-4"><div class="flex gap-1"><span class="badge badge-blue text-[10px]">Ultra</span><span class="badge badge-green text-[10px]">Embed</span></div></td>
-              <td class="p-4"><span class="badge badge-green">활성</span></td>
-              <td class="p-4 text-xs text-[#64748b]">2024.01.15</td>
-              <td class="p-4"><button class="btn btn-ghost text-xs">상세</button></td>
-            </tr>
-            <tr class="table-row border-b border-[#1e1e2e] cursor-pointer">
-              <td class="p-4">
-                <div class="flex items-center gap-3">
-                  <div class="w-8 h-8 rounded-lg bg-red-900 flex items-center justify-center text-xs font-bold text-red-300">LC</div>
-                  <div>
-                    <div class="font-medium text-white">LG CNS</div>
-                    <div class="text-xs text-[#64748b]">lgcns.com</div>
-                  </div>
-                </div>
-              </td>
-              <td class="p-4"><span class="badge badge-purple">Enterprise</span></td>
-              <td class="p-4 font-medium text-white">₩36,000,000</td>
-              <td class="p-4 text-[#94a3b8]">183M</td>
-              <td class="p-4"><div class="flex gap-1"><span class="badge badge-blue text-[10px]">Ultra</span><span class="badge badge-purple text-[10px]">Vision</span></div></td>
-              <td class="p-4"><span class="badge badge-green">활성</span></td>
-              <td class="p-4 text-xs text-[#64748b]">2024.02.20</td>
-              <td class="p-4"><button class="btn btn-ghost text-xs">상세</button></td>
-            </tr>
-            <tr class="table-row border-b border-[#1e1e2e] cursor-pointer">
-              <td class="p-4">
-                <div class="flex items-center gap-3">
-                  <div class="w-8 h-8 rounded-lg bg-yellow-900 flex items-center justify-center text-xs font-bold text-yellow-300">KB</div>
-                  <div>
-                    <div class="font-medium text-white">Kakao Brain</div>
-                    <div class="text-xs text-[#64748b]">kakaobrain.com</div>
-                  </div>
-                </div>
-              </td>
-              <td class="p-4"><span class="badge badge-blue">Pro</span></td>
-              <td class="p-4 font-medium text-white">₩8,500,000</td>
-              <td class="p-4 text-[#94a3b8]">68M</td>
-              <td class="p-4"><div class="flex gap-1"><span class="badge badge-green text-[10px]">Fast</span></div></td>
-              <td class="p-4"><span class="badge badge-yellow">한도 근접</span></td>
-              <td class="p-4 text-xs text-[#64748b]">2024.05.10</td>
-              <td class="p-4"><button class="btn btn-ghost text-xs">상세</button></td>
-            </tr>
-            <tr class="table-row border-b border-[#1e1e2e] cursor-pointer">
-              <td class="p-4">
-                <div class="flex items-center gap-3">
-                  <div class="w-8 h-8 rounded-lg bg-green-900 flex items-center justify-center text-xs font-bold text-green-300">NC</div>
-                  <div>
-                    <div class="font-medium text-white">Naver Cloud</div>
-                    <div class="text-xs text-[#64748b]">navercloudcorp.com</div>
-                  </div>
-                </div>
-              </td>
-              <td class="p-4"><span class="badge badge-blue">Pro</span></td>
-              <td class="p-4 font-medium text-white">₩5,900,000</td>
-              <td class="p-4 text-[#94a3b8]">47M</td>
-              <td class="p-4"><div class="flex gap-1"><span class="badge badge-blue text-[10px]">Ultra</span></div></td>
-              <td class="p-4"><span class="badge badge-green">활성</span></td>
-              <td class="p-4 text-xs text-[#64748b]">2024.06.03</td>
-              <td class="p-4"><button class="btn btn-ghost text-xs">상세</button></td>
-            </tr>
-            <tr class="table-row cursor-pointer">
-              <td class="p-4">
-                <div class="flex items-center gap-3">
-                  <div class="w-8 h-8 rounded-lg bg-indigo-900 flex items-center justify-center text-xs font-bold text-indigo-300">HA</div>
-                  <div>
-                    <div class="font-medium text-white">Hyundai AutoEver</div>
-                    <div class="text-xs text-[#64748b]">autoever.com</div>
-                  </div>
-                </div>
-              </td>
-              <td class="p-4"><span class="badge badge-green">Starter</span></td>
-              <td class="p-4 font-medium text-white">₩990,000</td>
-              <td class="p-4 text-[#94a3b8]">4M</td>
-              <td class="p-4"><div class="flex gap-1"><span class="badge badge-green text-[10px]">Fast</span></div></td>
-              <td class="p-4"><span class="badge badge-red">비활성</span></td>
-              <td class="p-4 text-xs text-[#64748b]">2025.01.22</td>
-              <td class="p-4"><button class="btn btn-ghost text-xs">상세</button></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ===== REVENUE SECTION ===== -->
-    <div id="section-revenue" class="section">
-      <div class="grid grid-cols-4 gap-4 mb-6">
-        <div class="metric-card purple">
-          <div class="text-xs text-[#94a3b8]">이번 달 MRR</div>
-          <div class="text-2xl font-bold text-white mt-1">₩284.5M</div>
-          <div class="badge badge-green mt-2">▲ +18.4% MoM</div>
-        </div>
-        <div class="metric-card green">
-          <div class="text-xs text-[#94a3b8]">ARR (연환산)</div>
-          <div class="text-2xl font-bold text-white mt-1">₩3.41B</div>
-          <div class="badge badge-green mt-2">순조로운 성장</div>
-        </div>
-        <div class="metric-card blue">
-          <div class="text-xs text-[#94a3b8]">미결제 인보이스</div>
-          <div class="text-2xl font-bold text-white mt-1">₩12.4M</div>
-          <div class="badge badge-yellow mt-2">3건 대기 중</div>
-        </div>
-        <div class="metric-card orange">
-          <div class="text-xs text-[#94a3b8]">이탈률 (Churn)</div>
-          <div class="text-2xl font-bold text-white mt-1">1.2%</div>
-          <div class="badge badge-green mt-2">업계 평균 이하</div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-4 mb-4">
-        <div class="card p-5">
-          <div class="font-semibold text-white mb-4">플랜별 매출 기여</div>
-          <canvas id="revPlanChart" height="120"></canvas>
-        </div>
-        <div class="card p-5">
-          <div class="font-semibold text-white mb-4">월별 신규 수익 vs 이탈 수익</div>
-          <canvas id="netNewChart" height="120"></canvas>
-        </div>
-      </div>
-
-      <div class="card p-5">
-        <div class="flex items-center justify-between mb-4">
-          <div class="font-semibold text-white">최근 인보이스</div>
-          <button class="btn btn-ghost text-xs">전체 보기</button>
-        </div>
-        <table class="w-full text-sm">
-          <thead>
-            <tr class="text-xs text-[#64748b] border-b border-[#1e1e2e]">
-              <th class="text-left pb-3">인보이스 번호</th>
-              <th class="text-left pb-3">고객사</th>
-              <th class="text-left pb-3">플랜</th>
-              <th class="text-left pb-3">금액</th>
-              <th class="text-left pb-3">발행일</th>
-              <th class="text-left pb-3">상태</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="table-row border-b border-[#1e1e2e]">
-              <td class="py-3 font-mono text-xs text-[#94a3b8]">INV-2026-0425</td>
-              <td class="py-3 text-white">Samsung SDS</td>
-              <td class="py-3"><span class="badge badge-purple">Enterprise</span></td>
-              <td class="py-3 font-medium text-white">₩48,000,000</td>
-              <td class="py-3 text-xs text-[#64748b]">2026.04.25</td>
-              <td class="py-3"><span class="badge badge-green">결제 완료</span></td>
-            </tr>
-            <tr class="table-row border-b border-[#1e1e2e]">
-              <td class="py-3 font-mono text-xs text-[#94a3b8]">INV-2026-0424</td>
-              <td class="py-3 text-white">LG CNS</td>
-              <td class="py-3"><span class="badge badge-purple">Enterprise</span></td>
-              <td class="py-3 font-medium text-white">₩36,000,000</td>
-              <td class="py-3 text-xs text-[#64748b]">2026.04.24</td>
-              <td class="py-3"><span class="badge badge-green">결제 완료</span></td>
-            </tr>
-            <tr class="table-row border-b border-[#1e1e2e]">
-              <td class="py-3 font-mono text-xs text-[#94a3b8]">INV-2026-0423</td>
-              <td class="py-3 text-white">Kakao Brain</td>
-              <td class="py-3"><span class="badge badge-blue">Pro</span></td>
-              <td class="py-3 font-medium text-white">₩8,500,000</td>
-              <td class="py-3 text-xs text-[#64748b]">2026.04.20</td>
-              <td class="py-3"><span class="badge badge-yellow">대기 중</span></td>
-            </tr>
-            <tr class="table-row">
-              <td class="py-3 font-mono text-xs text-[#94a3b8]">INV-2026-0422</td>
-              <td class="py-3 text-white">Naver Cloud</td>
-              <td class="py-3"><span class="badge badge-blue">Pro</span></td>
-              <td class="py-3 font-medium text-white">₩5,900,000</td>
-              <td class="py-3 text-xs text-[#64748b]">2026.04.18</td>
-              <td class="py-3"><span class="badge badge-yellow">대기 중</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ===== TEAM SECTION ===== -->
-    <div id="section-team" class="section">
-      <div class="flex items-center justify-between mb-6">
-        <div class="text-sm text-[#94a3b8]">총 18명의 팀원</div>
-        <button class="btn btn-primary text-sm">+ 팀원 초대</button>
-      </div>
-
-      <div class="grid grid-cols-3 gap-4">
-        <!-- Engineering -->
-        <div class="card p-5">
-          <div class="flex items-center justify-between mb-4">
-            <div class="font-semibold text-white">Engineering</div>
-            <span class="badge badge-blue">8명</span>
-          </div>
-          <div class="space-y-3">
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-xs font-bold text-white">YK</div>
-              <div class="flex-1"><div class="text-sm text-white">Yoon Kim</div><div class="text-xs text-[#64748b]">CTO</div></div>
-              <span class="status-dot online"></span>
-            </div>
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center text-xs font-bold text-white">JL</div>
-              <div class="flex-1"><div class="text-sm text-white">Jiyeon Lee</div><div class="text-xs text-[#64748b]">ML Engineer</div></div>
-              <span class="status-dot online"></span>
-            </div>
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-teal-500 flex items-center justify-center text-xs font-bold text-white">MP</div>
-              <div class="flex-1"><div class="text-sm text-white">Minjun Park</div><div class="text-xs text-[#64748b]">Backend</div></div>
-              <span class="status-dot online"></span>
-            </div>
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center text-xs font-bold text-white">HC</div>
-              <div class="flex-1"><div class="text-sm text-white">Hyerin Cho</div><div class="text-xs text-[#64748b]">Frontend</div></div>
-              <span class="status-dot offline"></span>
-            </div>
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-full bg-gradient-to-br from-pink-500 to-rose-500 flex items-center justify-center text-xs font-bold text-white">SK</div>
-              <div class="flex-1"><div class="text-sm text-white">Soojin Kwon</div><div class="text-xs text-[#64748b]">MLOps</div></div>
-              <span class="status-dot online"></span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Research -->
-        <div class="card p-5">
-          <div class="flex items-center justify-between mb-4">
-            <div class="font-semibold text-white">AI Research</div>
-            <span class="badge badge-purple">6명</span>
-          </div>
-          <div class="space-y-3">
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-xs font-bold text-white">DS</div>
-              <div class="flex-1"><div class="text-sm text-white">Dongwoo Shin</div><div class="text-xs text-[#64748b]">Research Lead</div></div>
-              <span class="status-dot online"></span>
-            </div>
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-full bg-gradient-to-br from-fuchsia-500 to-pink-500 flex items-center justify-center text-xs font-bold text-white">YO</div>
-              <div class="flex-1"><div class="text-sm text-white">Yuna Oh</div><div class="text-xs text-[#64748b]">Researcher</div></div>
-              <span class="status-dot online"></span>
-            </div>
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-xs font-bold text-white">BJ</div>
-              <div class="flex-1"><div class="text-sm text-white">Byungho Jung</div><div class="text-xs text-[#64748b]">Researcher</div></div>
-              <span class="status-dot offline"></span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Business -->
-        <div class="card p-5">
-          <div class="flex items-center justify-between mb-4">
-            <div class="font-semibold text-white">Business</div>
-            <span class="badge badge-green">4명</span>
-          </div>
-          <div class="space-y-3">
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center text-xs font-bold text-white">JK</div>
-              <div class="flex-1"><div class="text-sm text-white">Jihoon Kim</div><div class="text-xs text-[#64748b]">CEO</div></div>
-              <span class="status-dot online"></span>
-            </div>
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center text-xs font-bold text-white">SN</div>
-              <div class="flex-1"><div class="text-sm text-white">Soyeon Nam</div><div class="text-xs text-[#64748b]">Sales Lead</div></div>
-              <span class="status-dot online"></span>
-            </div>
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-blue-500 flex items-center justify-center text-xs font-bold text-white">TH</div>
-              <div class="flex-1"><div class="text-sm text-white">Taehyun Han</div><div class="text-xs text-[#64748b]">DevRel</div></div>
-              <span class="status-dot online"></span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Permissions & Roles -->
-        <div class="card p-5 col-span-3">
-          <div class="font-semibold text-white mb-4">역할별 권한 설정</div>
-          <table class="w-full text-sm">
-            <thead>
-              <tr class="text-xs text-[#64748b] border-b border-[#1e1e2e]">
-                <th class="text-left pb-3">역할</th>
-                <th class="text-center pb-3">대시보드</th>
-                <th class="text-center pb-3">모델 관리</th>
-                <th class="text-center pb-3">고객 데이터</th>
-                <th class="text-center pb-3">API 키</th>
-                <th class="text-center pb-3">청구</th>
-                <th class="text-center pb-3">팀 관리</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="table-row border-b border-[#1e1e2e]">
-                <td class="py-3"><span class="badge badge-red">Owner</span></td>
-                <td class="py-3 text-center text-green-400">✓</td>
-                <td class="py-3 text-center text-green-400">✓</td>
-                <td class="py-3 text-center text-green-400">✓</td>
-                <td class="py-3 text-center text-green-400">✓</td>
-                <td class="py-3 text-center text-green-400">✓</td>
-                <td class="py-3 text-center text-green-400">✓</td>
-              </tr>
-              <tr class="table-row border-b border-[#1e1e2e]">
-                <td class="py-3"><span class="badge badge-purple">Admin</span></td>
-                <td class="py-3 text-center text-green-400">✓</td>
-                <td class="py-3 text-center text-green-400">✓</td>
-                <td class="py-3 text-center text-green-400">✓</td>
-                <td class="py-3 text-center text-green-400">✓</td>
-                <td class="py-3 text-center text-[#64748b]">—</td>
-                <td class="py-3 text-center text-green-400">✓</td>
-              </tr>
-              <tr class="table-row border-b border-[#1e1e2e]">
-                <td class="py-3"><span class="badge badge-blue">Engineer</span></td>
-                <td class="py-3 text-center text-green-400">✓</td>
-                <td class="py-3 text-center text-green-400">✓</td>
-                <td class="py-3 text-center text-[#64748b]">—</td>
-                <td class="py-3 text-center text-green-400">✓</td>
-                <td class="py-3 text-center text-[#64748b]">—</td>
-                <td class="py-3 text-center text-[#64748b]">—</td>
-              </tr>
-              <tr class="table-row">
-                <td class="py-3"><span class="badge badge-green">Viewer</span></td>
-                <td class="py-3 text-center text-green-400">✓</td>
-                <td class="py-3 text-center text-[#64748b]">—</td>
-                <td class="py-3 text-center text-[#64748b]">—</td>
-                <td class="py-3 text-center text-[#64748b]">—</td>
-                <td class="py-3 text-center text-[#64748b]">—</td>
-                <td class="py-3 text-center text-[#64748b]">—</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- ===== INFRASTRUCTURE SECTION ===== -->
-    <div id="section-infrastructure" class="section">
-      <div class="grid grid-cols-4 gap-4 mb-6">
-        <div class="card p-4">
-          <div class="text-xs text-[#94a3b8]">GPU 클러스터</div>
-          <div class="text-2xl font-bold text-white mt-1">128</div>
-          <div class="text-xs text-[#64748b] mt-1">H100 80GB</div>
-        </div>
-        <div class="card p-4">
-          <div class="text-xs text-[#94a3b8]">GPU 사용률</div>
-          <div class="text-2xl font-bold text-white mt-1">84%</div>
-          <div class="progress-bar mt-2"><div class="progress-fill bg-indigo-500" style="width:84%"></div></div>
-        </div>
-        <div class="card p-4">
-          <div class="text-xs text-[#94a3b8]">스토리지</div>
-          <div class="text-2xl font-bold text-white mt-1">2.4PB</div>
-          <div class="progress-bar mt-2"><div class="progress-fill bg-blue-500" style="width:60%"></div></div>
-        </div>
-        <div class="card p-4">
-          <div class="text-xs text-[#94a3b8]">네트워크 처리량</div>
-          <div class="text-2xl font-bold text-white mt-1">42 Gbps</div>
-          <div class="badge badge-green mt-2">정상</div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-4 mb-4">
-        <div class="card p-5">
-          <div class="font-semibold text-white mb-4">리전별 서버 현황</div>
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <span class="text-lg">🇰🇷</span>
-                <div>
-                  <div class="text-sm text-white">Seoul (ap-northeast-2)</div>
-                  <div class="text-xs text-[#64748b]">Primary · 48 GPU</div>
-                </div>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="badge badge-green">정상</span>
-                <span class="text-xs text-[#94a3b8]">91% 사용</span>
-              </div>
-            </div>
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <span class="text-lg">🇯🇵</span>
-                <div>
-                  <div class="text-sm text-white">Tokyo (ap-northeast-1)</div>
-                  <div class="text-xs text-[#64748b]">Secondary · 32 GPU</div>
-                </div>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="badge badge-green">정상</span>
-                <span class="text-xs text-[#94a3b8]">78% 사용</span>
-              </div>
-            </div>
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <span class="text-lg">🇸🇬</span>
-                <div>
-                  <div class="text-sm text-white">Singapore (ap-southeast-1)</div>
-                  <div class="text-xs text-[#64748b]">Edge · 24 GPU</div>
-                </div>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="badge badge-yellow">점검 중</span>
-                <span class="text-xs text-[#94a3b8]">63% 사용</span>
-              </div>
-            </div>
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <span class="text-lg">🇺🇸</span>
-                <div>
-                  <div class="text-sm text-white">Virginia (us-east-1)</div>
-                  <div class="text-xs text-[#64748b]">Expansion · 24 GPU</div>
-                </div>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="badge badge-green">정상</span>
-                <span class="text-xs text-[#94a3b8]">72% 사용</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card p-5">
-          <div class="font-semibold text-white mb-4">GPU 사용률 (실시간)</div>
-          <canvas id="gpuChart" height="140"></canvas>
-        </div>
-      </div>
-
-      <div class="card p-5">
-        <div class="font-semibold text-white mb-4">서비스 상태 (SLA)</div>
-        <div class="grid grid-cols-4 gap-4">
-          <div class="bg-[#0f0f13] rounded-lg p-4 text-center">
-            <div class="text-xs text-[#64748b] mb-1">API Gateway</div>
-            <span class="status-dot online inline-block mb-2"></span>
-            <div class="text-lg font-bold text-white">99.99%</div>
-            <div class="text-xs text-[#64748b]">30일 가동률</div>
-          </div>
-          <div class="bg-[#0f0f13] rounded-lg p-4 text-center">
-            <div class="text-xs text-[#64748b] mb-1">Inference Engine</div>
-            <span class="status-dot online inline-block mb-2"></span>
-            <div class="text-lg font-bold text-white">99.97%</div>
-            <div class="text-xs text-[#64748b]">30일 가동률</div>
-          </div>
-          <div class="bg-[#0f0f13] rounded-lg p-4 text-center">
-            <div class="text-xs text-[#64748b] mb-1">Model Registry</div>
-            <span class="status-dot online inline-block mb-2"></span>
-            <div class="text-lg font-bold text-white">100%</div>
-            <div class="text-xs text-[#64748b]">30일 가동률</div>
-          </div>
-          <div class="bg-[#0f0f13] rounded-lg p-4 text-center">
-            <div class="text-xs text-[#64748b] mb-1">Vision Pipeline</div>
-            <span class="status-dot degraded inline-block mb-2"></span>
-            <div class="text-lg font-bold text-yellow-400">98.40%</div>
-            <div class="text-xs text-[#64748b]">점검 중</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ===== LOGS SECTION ===== -->
-    <div id="section-logs" class="section">
-      <div class="flex items-center gap-3 mb-4">
-        <select class="text-sm">
-          <option>전체 모델</option>
-          <option>Ultra-v3</option>
-          <option>Fast-v2</option>
-          <option>Vision-v1</option>
-        </select>
-        <select class="text-sm">
-          <option>전체 레벨</option>
-          <option>ERROR</option>
-          <option>WARN</option>
-          <option>INFO</option>
-        </select>
-        <input type="text" placeholder="로그 검색..." class="text-sm flex-1" />
-        <button class="btn btn-primary text-xs">🔴 실시간</button>
-      </div>
-
-      <div class="card">
-        <div class="font-mono text-xs p-4 space-y-1 max-h-[600px] overflow-y-auto" id="log-container">
-        </div>
-      </div>
-    </div>
-
-  </div><!-- /p-6 -->
-</main>
-
-<!-- Deploy Modal -->
-<div id="deploy-modal" class="fixed inset-0 bg-black/70 z-50 flex items-center justify-center hidden">
-  <div class="card w-full max-w-lg p-6">
-    <div class="flex items-center justify-between mb-5">
-      <div class="font-semibold text-white text-lg">새 모델 배포</div>
-      <button onclick="closeDeployModal()" class="text-[#64748b] hover:text-white text-xl">✕</button>
-    </div>
-    <div class="space-y-4">
-      <div>
-        <label class="text-xs text-[#94a3b8] block mb-1">모델 이름</label>
-        <input type="text" placeholder="예: NeuralCore-Ultra-v4" class="w-full text-sm" />
-      </div>
-      <div>
-        <label class="text-xs text-[#94a3b8] block mb-1">모델 유형</label>
-        <select class="w-full text-sm">
-          <option>Text Generation</option>
-          <option>Vision (Multimodal)</option>
-          <option>Embedding</option>
-          <option>Code Generation</option>
-        </select>
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="text-xs text-[#94a3b8] block mb-1">파라미터 수</label>
-          <input type="text" placeholder="예: 400B" class="w-full text-sm" />
-        </div>
-        <div>
-          <label class="text-xs text-[#94a3b8] block mb-1">컨텍스트 길이</label>
-          <select class="w-full text-sm">
-            <option>32K</option>
-            <option>64K</option>
-            <option>128K</option>
-            <option>256K</option>
-          </select>
-        </div>
-      </div>
-      <div>
-        <label class="text-xs text-[#94a3b8] block mb-1">배포 리전</label>
-        <div class="flex gap-2 flex-wrap">
-          <label class="flex items-center gap-1.5 text-sm text-[#94a3b8] cursor-pointer"><input type="checkbox" checked class="accent-indigo-500" /> Seoul</label>
-          <label class="flex items-center gap-1.5 text-sm text-[#94a3b8] cursor-pointer"><input type="checkbox" class="accent-indigo-500" /> Tokyo</label>
-          <label class="flex items-center gap-1.5 text-sm text-[#94a3b8] cursor-pointer"><input type="checkbox" class="accent-indigo-500" /> Singapore</label>
-          <label class="flex items-center gap-1.5 text-sm text-[#94a3b8] cursor-pointer"><input type="checkbox" class="accent-indigo-500" /> Virginia</label>
-        </div>
-      </div>
-      <div class="flex gap-3 pt-2">
-        <button onclick="closeDeployModal()" class="btn btn-ghost flex-1">취소</button>
-        <button onclick="deployModel()" class="btn btn-primary flex-1">배포 시작</button>
-      </div>
+    <div class="command-block">
+      <span class="dollar">$</span>
+      <span>npx paperclipai onboard --yes</span>
+      <button class="copy-btn" onclick="navigator.clipboard.writeText('npx paperclipai onboard --yes');this.textContent='✓';setTimeout(()=>this.textContent='Copy',1500)">Copy</button>
     </div>
   </div>
 </div>
 
+<!-- ── TESTIMONIALS ── -->
+<section class="testimonials-section">
+  <h2>Loved by builders</h2>
+  <div class="testimonial-track-wrap">
+    <div class="testimonial-track" id="testimonial-track">
+      <!-- cards injected by JS -->
+    </div>
+  </div>
+</section>
+
+<!-- ── HOW IT WORKS ── -->
+<section class="how-it-works">
+  <div class="container">
+    <div class="section-label">How it works</div>
+    <h2 class="section-title">Manage business goals,<br>not pull requests</h2>
+    <p class="section-sub">Stop wrangling tabs and configs. Define what you want, hire AI agents, and let Paperclip keep everything aligned.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h3>Define your goal</h3>
+        <p>Set a high-level business objective. Paperclip breaks it into projects, milestones, and agent-level tasks automatically.</p>
+        <div class="step-example">Goal: Note-taking app to $1M MRR</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h3>Hire your team</h3>
+        <p>Spin up AI employees—CEO, CTO, engineers, designers, marketers. Each knows their role and reports up the chain.</p>
+        <div class="step-example">+ CEO · CTO · 3× Engineers · Designer · Marketer</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h3>Approve and run</h3>
+        <p>Review strategy, set budgets, and hit go. Monitor progress, approve key decisions, and stay in control at all times.</p>
+        <div class="step-example">Budget: $200/mo · Heartbeat: every 4h · Auto-run: ✓</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FEATURE GRID ── -->
+<section class="feature-grid-section">
+  <div class="container">
+    <div class="section-label">Platform features</div>
+    <h2 class="section-title">Everything a company needs</h2>
+    <div class="feature-grid">
+      <div class="feature-item">
+        <div class="feature-item-icon">🤖</div>
+        <h4>Bring Your Own Agent</h4>
+        <p>Works with Claude, Codex, Cursor, OpenClaw, Bash scripts, or any HTTP-callable agent.</p>
+      </div>
+      <div class="feature-item">
+        <div class="feature-item-icon">🎯</div>
+        <h4>Goal Alignment</h4>
+        <p>Every agent, task, and heartbeat traces back to your company mission. No wasted cycles.</p>
+      </div>
+      <div class="feature-item">
+        <div class="feature-item-icon">💓</div>
+        <h4>Heartbeats</h4>
+        <p>Schedule agents to run on intervals. Urgent messages wake agents immediately.</p>
+      </div>
+      <div class="feature-item">
+        <div class="feature-item-icon">💰</div>
+        <h4>Cost Control</h4>
+        <p>Hard budget limits per agent and company. No surprise bills—ever.</p>
+      </div>
+      <div class="feature-item">
+        <div class="feature-item-icon">🏢</div>
+        <h4>Multi-Company</h4>
+        <p>Run multiple autonomous companies from a single control plane with full isolation.</p>
+      </div>
+      <div class="feature-item">
+        <div class="feature-item-icon">🎫</div>
+        <h4>Ticket System</h4>
+        <p>Every piece of work is a ticket. Full conversation history and immutable audit log.</p>
+      </div>
+      <div class="feature-item">
+        <div class="feature-item-icon">🛡️</div>
+        <h4>Governance</h4>
+        <p>Pause, resume, override, reassign, or terminate any agent at any time.</p>
+      </div>
+      <div class="feature-item">
+        <div class="feature-item-icon">🗂️</div>
+        <h4>Org Chart</h4>
+        <p>Visual hierarchy of all your AI employees—who reports to whom and why.</p>
+      </div>
+      <div class="feature-item">
+        <div class="feature-item-icon">📱</div>
+        <h4>Mobile Ready</h4>
+        <p>Approve decisions, check status, and manage your company from your phone.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── BRING YOUR OWN AGENT ── -->
+<section class="big-feature">
+  <div class="inner">
+    <div class="feature-text">
+      <div class="section-label">Bring Your Own Agent</div>
+      <h2>Bring your bot</h2>
+      <p>Paperclip doesn't lock you into a single AI model or agent framework. If it can receive a heartbeat, it's hired.</p>
+      <p>Connect Claude, Codex, Cursor, OpenClaw, raw Bash scripts, or any HTTP endpoint. Mix and match across your org.</p>
+      <div class="feature-tags">
+        <span class="feature-tag">OpenClaw</span>
+        <span class="feature-tag">Claude</span>
+        <span class="feature-tag">Codex</span>
+        <span class="feature-tag">Cursor</span>
+        <span class="feature-tag">Bash</span>
+        <span class="feature-tag">HTTP</span>
+      </div>
+    </div>
+    <div class="visual-panel">
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text-faint);margin-bottom:16px;">Org Chart</div>
+      <div class="org-chart">
+        <div class="org-node"><div class="dot blue"></div><div><div class="org-node-role">CEO</div><div class="org-node-name">claude-opus · Strategy</div></div></div>
+        <div class="org-indent">
+          <div class="org-node"><div class="dot green"></div><div><div class="org-node-role">CTO</div><div class="org-node-name">cursor · Engineering</div></div></div>
+          <div class="org-indent">
+            <div class="org-node"><div class="dot purple"></div><div><div class="org-node-role">Engineer</div><div class="org-node-name">codex · Frontend</div></div></div>
+            <div class="org-node"><div class="dot purple"></div><div><div class="org-node-role">Engineer</div><div class="org-node-name">openclaw · Backend</div></div></div>
+          </div>
+          <div class="org-node"><div class="dot orange"></div><div><div class="org-node-role">Designer</div><div class="org-node-name">claude-sonnet · UI/UX</div></div></div>
+        </div>
+        <div class="org-indent" style="margin-left:0;margin-top:4px;">
+          <div class="org-node"><div class="dot orange"></div><div><div class="org-node-role">CMO</div><div class="org-node-name">claude-haiku · Marketing</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── GOAL ALIGNMENT ── -->
+<section class="big-feature alt">
+  <div class="inner reverse">
+    <div class="feature-text">
+      <div class="section-label">Goal Alignment</div>
+      <h2>Every agent knows the mission</h2>
+      <p>Goals cascade down the hierarchy. Your company mission informs every project, every agent goal, every task. Nothing is done in a vacuum.</p>
+      <p>Agents always have context on why they're doing something—not just what to do.</p>
+    </div>
+    <div class="visual-panel">
+      <div class="goal-item"><div class="goal-icon">◎</div><div><div class="goal-label">Company Mission</div><div class="goal-text">Note-taking app at $2mm ARR with collaboration features</div></div></div>
+      <div class="goal-item" style="margin-left:20px;"><div class="goal-icon" style="color:#555;">◉</div><div><div class="goal-label">Project Goal</div><div class="goal-text">Launch real-time multiplayer editing by Q2 2026</div></div></div>
+      <div class="goal-item" style="margin-left:40px;"><div class="goal-icon" style="color:#888;">○</div><div><div class="goal-label">Agent Goal</div><div class="goal-text">Implement CRDT-based sync layer with conflict resolution</div></div></div>
+      <div class="goal-item" style="margin-left:60px;"><div class="goal-icon" style="color:#aaa;">•</div><div><div class="goal-label">Task</div><div class="goal-text">Write tests for concurrent edit edge cases</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── HEARTBEATS ── -->
+<section class="big-feature">
+  <div class="inner">
+    <div class="feature-text">
+      <div class="section-label">Heartbeats</div>
+      <h2>Agents that never sleep</h2>
+      <p>Schedule agents on any interval—hourly, daily, or custom cron. When something urgent happens, agents wake up immediately to handle it.</p>
+      <p>Your company keeps running while you're away. Wake up to shipped features, published posts, and closed deals.</p>
+    </div>
+    <div class="visual-panel">
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text-faint);margin-bottom:6px;display:flex;gap:10px;align-items:center;">
+        <span>Agent Schedule</span>
+        <span style="margin-left:auto;">0h</span><span>12h</span><span>24h</span>
+      </div>
+      <div class="timeline">
+        <div class="timeline-row">
+          <div class="timeline-label">Content Writer</div>
+          <div class="timeline-bar-wrap">
+            <div class="timeline-seg" style="width:25%;background:#3b82f6;margin-right:1px;">draft</div>
+            <div class="timeline-seg" style="width:25%;background:#6366f1;margin-right:1px;">edit</div>
+            <div class="timeline-seg" style="width:25%;background:#8b5cf6;margin-right:1px;">publish</div>
+            <div class="timeline-seg" style="width:25%;background:#3b82f6;">draft</div>
+          </div>
+          <div class="timeline-freq">every 4h</div>
+        </div>
+        <div class="timeline-row">
+          <div class="timeline-label">SEO Analyst</div>
+          <div class="timeline-bar-wrap">
+            <div class="timeline-seg" style="width:33%;background:#10b981;margin-right:1px;">crawl</div>
+            <div class="timeline-seg" style="width:34%;background:#059669;margin-right:1px;">keywords</div>
+            <div class="timeline-seg" style="width:33%;background:#10b981;">tracking</div>
+          </div>
+          <div class="timeline-freq">every 8h</div>
+        </div>
+        <div class="timeline-row">
+          <div class="timeline-label">Social Manager</div>
+          <div class="timeline-bar-wrap">
+            <div class="timeline-seg" style="width:50%;background:#f59e0b;margin-right:1px;">schedule · engage</div>
+            <div class="timeline-seg" style="width:50%;background:#d97706;">analytics</div>
+          </div>
+          <div class="timeline-freq">every 12h</div>
+        </div>
+      </div>
+      <div style="margin-top:14px;font-size:12px;color:var(--text-faint);">⚡ Urgent requests wake agents immediately</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── COST CONTROL ── -->
+<section class="big-feature alt">
+  <div class="inner reverse">
+    <div class="feature-text">
+      <div class="section-label">Cost Control</div>
+      <h2>No runaway costs. Ever.</h2>
+      <p>Every agent has a hard budget. When an agent hits its limit, it stops—automatically. No surprise $10,000 bills.</p>
+      <p>Track spend per agent, per project, per company. Full transparency into where every dollar goes.</p>
+    </div>
+    <div class="visual-panel">
+      <table class="cost-table">
+        <thead>
+          <tr>
+            <th>Agent</th>
+            <th>Model</th>
+            <th>Used</th>
+            <th>Budget</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>CEO</strong></td>
+            <td style="color:var(--text-faint);font-size:12px;">claude-opus</td>
+            <td>$0</td>
+            <td><div>$60/mo</div><div class="budget-bar"><div class="budget-fill" style="width:0%"></div></div></td>
+          </tr>
+          <tr>
+            <td><strong>CTO</strong></td>
+            <td style="color:var(--text-faint);font-size:12px;">cursor</td>
+            <td>$12</td>
+            <td><div>$50/mo</div><div class="budget-bar"><div class="budget-fill" style="width:24%"></div></div></td>
+          </tr>
+          <tr>
+            <td><strong>Engineer ×2</strong></td>
+            <td style="color:var(--text-faint);font-size:12px;">codex</td>
+            <td>$31</td>
+            <td><div>$80/mo</div><div class="budget-bar"><div class="budget-fill" style="width:39%"></div></div></td>
+          </tr>
+          <tr>
+            <td><strong>Marketer</strong></td>
+            <td style="color:var(--text-faint);font-size:12px;">claude-haiku</td>
+            <td>$4</td>
+            <td><div>$20/mo</div><div class="budget-bar"><div class="budget-fill" style="width:20%"></div></div></td>
+          </tr>
+          <tr style="font-weight:700;">
+            <td colspan="2">Total</td>
+            <td>$47</td>
+            <td>$210/mo</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ── MULTI-COMPANY ── -->
+<section class="big-feature">
+  <div class="inner">
+    <div class="feature-text">
+      <div class="section-label">Multi-Company</div>
+      <h2>Run a portfolio of companies</h2>
+      <p>Manage multiple autonomous companies from a single dashboard. Full isolation between companies—different agents, budgets, and goals.</p>
+      <p>Whether you're an entrepreneur, agency, or fund—Paperclip scales to your portfolio.</p>
+    </div>
+    <div class="visual-panel">
+      <div class="company-cards">
+        <div class="company-card">
+          <div>
+            <div class="company-name">Mobile Marketing Co</div>
+            <div class="company-meta">8 agents · $340/mo budget</div>
+          </div>
+          <span class="company-badge">🟢 Running</span>
+        </div>
+        <div class="company-card">
+          <div>
+            <div class="company-name">John Street Hyperliquid Fund</div>
+            <div class="company-meta">14 agents · $1,200/mo budget</div>
+          </div>
+          <span class="company-badge">🟢 Running</span>
+        </div>
+        <div class="company-card">
+          <div>
+            <div class="company-name">Faceless TikTok Factory</div>
+            <div class="company-meta">5 agents · $80/mo budget</div>
+          </div>
+          <span class="company-badge">⏸ Paused</span>
+        </div>
+        <div class="company-card" style="border-style:dashed;cursor:pointer;">
+          <div style="color:var(--text-faint);font-size:13.5px;">+ Add company</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── TICKET SYSTEM ── -->
+<section class="big-feature alt">
+  <div class="inner reverse">
+    <div class="feature-text">
+      <div class="section-label">Ticket System</div>
+      <h2>Every decision is traceable</h2>
+      <p>All work happens in tickets. Every tool call, every decision, every message between agents is logged and immutable.</p>
+      <p>You'll always know exactly what your AI team did and why.</p>
+    </div>
+    <div class="visual-panel">
+      <div class="ticket-panel">
+        <div class="ticket-id">#1042 · Deploy updated pricing page</div>
+        <div class="ticket-msg"><div class="ticket-avatar">You</div><div class="ticket-bubble you">Deploy the new pricing page we discussed. Use the A/B test variant.</div></div>
+        <div class="ticket-msg"><div class="ticket-avatar" style="background:#3b82f6;">CTO</div><div class="ticket-bubble">Running tests first, then staging deploy. I'll need your approval before production.</div></div>
+        <div class="trace">
+          <div style="font-size:10px;font-weight:600;color:#555;text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;">Trace</div>
+          <div class="trace-item"><span class="fn">run_tests()</span><span class="ok">✓ passed</span></div>
+          <div class="trace-item"><span class="fn">deploy_to_staging()</span><span class="ok">✓ done</span></div>
+          <div class="trace-item"><span class="fn">smoke_test()</span><span class="ok">✓ passed</span></div>
+          <div class="trace-item"><span class="fn">deploy_to_production()</span><span class="running">⟳ running...</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── GOVERNANCE ── -->
+<section class="big-feature">
+  <div class="inner">
+    <div class="feature-text">
+      <div class="section-label">Governance</div>
+      <h2>You're the board</h2>
+      <p>Autonomy is a privilege, not a right. You set the rules. Pause any agent, override any decision, reassign work, or shut everything down instantly.</p>
+      <p>Approval gates ensure no critical action happens without your sign-off.</p>
+      <div class="feature-tags">
+        <span class="feature-tag">⏸ Pause</span>
+        <span class="feature-tag">▶ Resume</span>
+        <span class="feature-tag">↩ Override</span>
+        <span class="feature-tag">⇄ Reassign</span>
+        <span class="feature-tag">⏹ Terminate</span>
+      </div>
+    </div>
+    <div class="visual-panel">
+      <div style="font-size:13.5px;color:var(--text-muted);line-height:1.75;">
+        <p style="margin-bottom:12px;">Paperclip treats agents like employees, not root processes. You are the board of directors. Agents propose; you approve.</p>
+        <div style="background:var(--bg-soft);border:1px solid var(--border);border-radius:8px;padding:14px 16px;font-size:13px;">
+          <div style="font-weight:600;margin-bottom:8px;">Approval required for:</div>
+          <div style="color:var(--text-muted);">• Spending over $50 in a single action</div>
+          <div style="color:var(--text-muted);">• Deploying to production</div>
+          <div style="color:var(--text-muted);">• Hiring new agents</div>
+          <div style="color:var(--text-muted);">• Sending external communications</div>
+          <div style="color:var(--text-muted);">• Modifying governance rules</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── IDENTITY / PILLARS ── -->
+<section style="border-top:1px solid var(--border);padding:96px 32px;background:var(--bg-soft);">
+  <div class="container">
+    <div class="section-label">What Paperclip is</div>
+    <h2 class="section-title">Five things that make<br>Paperclip different</h2>
+    <div class="pillars">
+      <div class="pillar">
+        <div class="pillar-icon">🗂️</div>
+        <h4>Org chart for agents</h4>
+        <p>Hierarchies, roles, and reporting lines—just like a real company. Agents know who they report to.</p>
+      </div>
+      <div class="pillar">
+        <div class="pillar-icon">🛡️</div>
+        <h4>Governance layer</h4>
+        <p>Board-level control with approval gates. Autonomy is earned and revocable at any time.</p>
+      </div>
+      <div class="pillar">
+        <div class="pillar-icon">💰</div>
+        <h4>Cost control system</h4>
+        <p>Hard per-agent budgets with transparent pricing. Every dollar is accounted for.</p>
+      </div>
+      <div class="pillar">
+        <div class="pillar-icon">🔍</div>
+        <h4>Full observability</h4>
+        <p>Every decision is traced, every ticket is logged, every tool call is recorded. Nothing is hidden.</p>
+      </div>
+      <div class="pillar" style="grid-column:span 2;">
+        <div class="pillar-icon">🏢</div>
+        <h4>Multi-company runtime</h4>
+        <p>Complete isolation between companies with a single unified control plane. Run a whole portfolio from one dashboard.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── COMPARISON ── -->
+<section class="comparison">
+  <div class="container">
+    <div class="section-label">Problems solved</div>
+    <h2 class="section-title">Without Paperclip vs.<br>with Paperclip</h2>
+    <div class="comparison-grid">
+      <div class="comparison-header bad">❌ Without Paperclip</div>
+      <div class="comparison-header good">✅ With Paperclip</div>
+
+      <div class="comparison-row-bad"><span class="x-icon">✗</span>Tab chaos—dozens of agent windows, no structure</div>
+      <div class="comparison-row-good"><span class="check-icon">✓</span>Task-based, persistent sessions with full history</div>
+
+      <div class="comparison-row-bad"><span class="x-icon">✗</span>Agents don't know why they're doing something</div>
+      <div class="comparison-row-good"><span class="check-icon">✓</span>Automatic goal alignment from mission to task</div>
+
+      <div class="comparison-row-bad"><span class="x-icon">✗</span>Disorganized configs scattered across tools</div>
+      <div class="comparison-row-good"><span class="check-icon">✓</span>Built-in org, ticketing, governance in one place</div>
+
+      <div class="comparison-row-bad"><span class="x-icon">✗</span>Runaway costs with no visibility</div>
+      <div class="comparison-row-good"><span class="check-icon">✓</span>Budget enforcement with hard stops per agent</div>
+
+      <div class="comparison-row-bad"><span class="x-icon">✗</span>Manual jobs—you have to kick off every task</div>
+      <div class="comparison-row-good"><span class="check-icon">✓</span>Scheduled heartbeats run 24/7 without you</div>
+
+      <div class="comparison-row-bad"><span class="x-icon">✗</span>No audit trail for agent decisions</div>
+      <div class="comparison-row-good"><span class="check-icon">✓</span>Immutable log of every action, decision, tool call</div>
+
+      <div class="comparison-row-bad"><span class="x-icon">✗</span>Coordination hell between multiple agents</div>
+      <div class="comparison-row-good"><span class="check-icon">✓</span>Org structure handles coordination automatically</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── UNDER THE HOOD ── -->
+<section class="under-hood">
+  <div class="container">
+    <div class="section-label">Under the hood</div>
+    <h2 class="section-title">Built differently</h2>
+    <p class="section-sub">Paperclip isn't a thin wrapper around existing tools. It's a purpose-built runtime for AI labor.</p>
+    <div class="hood-grid">
+      <div class="hood-item">
+        <h4>Atomic execution</h4>
+        <p>Every agent action is transactional. Partial failures don't leave your company in a broken state.</p>
+      </div>
+      <div class="hood-item">
+        <h4>Persistent agent state</h4>
+        <p>Agents remember context across sessions. No need to re-explain the situation every heartbeat.</p>
+      </div>
+      <div class="hood-item">
+        <h4>Runtime skill injection</h4>
+        <p>Give agents new capabilities at runtime without redeploying—add tools, docs, or context on the fly.</p>
+      </div>
+      <div class="hood-item">
+        <h4>Governance with rollback</h4>
+        <p>Every governance action is reversible. Override a decision, reassign work, and roll back state cleanly.</p>
+      </div>
+      <div class="hood-item">
+        <h4>Goal-aware execution</h4>
+        <p>The runtime injects goal context into every prompt. Agents always know where they fit in the bigger picture.</p>
+      </div>
+      <div class="hood-item">
+        <h4>True multi-company isolation</h4>
+        <p>Companies are cryptographically isolated. Agents can't leak data or context between companies.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── WHAT PAPERCLIP IS NOT ── -->
+<section class="not-section">
+  <div class="container">
+    <div class="section-label">Clarifications</div>
+    <h2 class="section-title">What Paperclip is not</h2>
+    <div class="not-grid">
+      <div class="not-item">
+        <div class="not-label">Not this</div>
+        <h4>Not a chatbot</h4>
+        <p>Paperclip doesn't answer questions. It runs companies. The interface is a control plane, not a chat window.</p>
+      </div>
+      <div class="not-item">
+        <div class="not-label">Not this</div>
+        <h4>Not an agent framework</h4>
+        <p>You don't write agent code in Paperclip. Use whatever agent you want—Paperclip manages the org layer above it.</p>
+      </div>
+      <div class="not-item">
+        <div class="not-label">Not this</div>
+        <h4>Not a workflow builder</h4>
+        <p>No drag-and-drop nodes. Work is defined by goals, not flowcharts. Agents figure out the steps.</p>
+      </div>
+      <div class="not-item">
+        <div class="not-label">Not this</div>
+        <h4>Not a prompt manager</h4>
+        <p>Paperclip doesn't help you write better prompts. It gives your prompts context, structure, and accountability.</p>
+      </div>
+      <div class="not-item">
+        <div class="not-label">Not this</div>
+        <h4>Not a single-agent tool</h4>
+        <p>Designed from day one for multi-agent orgs. One agent is just a company with a headcount of one.</p>
+      </div>
+      <div class="not-item" style="background:var(--bg-soft);">
+        <div class="not-label" style="background:#111;color:#fff;">This</div>
+        <h4>A human control plane for AI labor</h4>
+        <p>The layer between you and your AI workforce. You set goals and budgets. Agents do the work. You stay in control.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FAQ ── -->
+<section class="faq-section">
+  <div class="container">
+    <div style="text-align:center;margin-bottom:0;">
+      <div class="section-label" style="text-align:center;">FAQ</div>
+      <h2 class="section-title" style="text-align:center;">Frequently asked questions</h2>
+    </div>
+    <div class="faq-list">
+      <div class="faq-item open">
+        <div class="faq-question" onclick="toggleFaq(this)">
+          How is Paperclip different from Claude Code or OpenClaw?
+          <span class="faq-chevron">+</span>
+        </div>
+        <div class="faq-answer">Claude Code and OpenClaw are agents—they do the work. Paperclip is the company that employs them. OpenClaw is an employee; Paperclip is the company. You can use any agent as a worker inside Paperclip.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-question" onclick="toggleFaq(this)">
+          Can I use my own custom agent?
+          <span class="faq-chevron">+</span>
+        </div>
+        <div class="faq-answer">Yes. If your agent can receive a heartbeat via HTTP, it's compatible. Paperclip ships with connectors for Claude, Codex, Cursor, OpenClaw, and raw Bash. Custom HTTP agents are fully supported.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-question" onclick="toggleFaq(this)">
+          What happens when an agent hits its budget limit?
+          <span class="faq-chevron">+</span>
+        </div>
+        <div class="faq-answer">The agent stops immediately. No partial actions, no overruns. You get notified and can choose to top up the budget, reassign the work, or leave it paused.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-question" onclick="toggleFaq(this)">
+          How does Paperclip prevent agents from doing things I don't want?
+          <span class="faq-chevron">+</span>
+        </div>
+        <div class="faq-answer">Governance rules define what agents can do autonomously vs. what requires approval. You can require sign-off for any action category—spend, deploys, external comms, and more. You can pause or terminate any agent at any time.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-question" onclick="toggleFaq(this)">
+          Is Paperclip open source?
+          <span class="faq-chevron">+</span>
+        </div>
+        <div class="faq-answer">Yes. Paperclip is fully open source under the MIT license. Self-host it on your own infrastructure. No account required, no telemetry, no vendor lock-in.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-question" onclick="toggleFaq(this)">
+          How is this different from pointing OpenClaw at a project management tool?
+          <span class="faq-chevron">+</span>
+        </div>
+        <div class="faq-answer">Project management tools weren't built for agents. Paperclip is a purpose-built runtime—goal propagation, budget enforcement, governance, multi-agent coordination, and persistent state are first-class primitives, not bolted-on integrations.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-question" onclick="toggleFaq(this)">
+          How long does it take to get a company running?
+          <span class="faq-chevron">+</span>
+        </div>
+        <div class="faq-answer">Run <code style="font-family:var(--mono);font-size:13px;background:#f1f1ef;padding:1px 5px;border-radius:3px;">npx paperclipai onboard --yes</code>, set a goal, and hire your first agent. Most users have their first autonomous company running in under 10 minutes.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA ── -->
+<section class="cta-section">
+  <div class="container">
+    <h2>Start your company today</h2>
+    <p>Open source. Self-hosted. No account required.</p>
+    <div class="hero-ctas" style="margin-bottom:32px;">
+      <button class="btn-primary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+        GitHub
+      </button>
+      <button class="btn-secondary">Read the docs →</button>
+    </div>
+    <div class="hero-command">
+      <span class="prompt" style="color:#444;">$</span>
+      <span class="cmd">npx paperclipai onboard --yes</span>
+      <button class="copy-btn" onclick="navigator.clipboard.writeText('npx paperclipai onboard --yes');this.textContent='✓';setTimeout(()=>this.textContent='Copy',1500)">Copy</button>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:#fff;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        Paperclip
+      </div>
+      <p>The human control plane for AI labor. Open source under MIT.</p>
+    </div>
+    <div class="footer-col">
+      <h5>Product</h5>
+      <a href="#">Get started</a>
+      <a href="#">Quickstart</a>
+      <a href="#">Changelog</a>
+    </div>
+    <div class="footer-col">
+      <h5>Platform</h5>
+      <a href="#">Agents</a>
+      <a href="#">Governance</a>
+      <a href="#">Integrations</a>
+    </div>
+    <div class="footer-col">
+      <h5>Developers</h5>
+      <a href="#">Documentation</a>
+      <a href="#">API reference</a>
+      <a href="#">GitHub</a>
+    </div>
+    <div class="footer-col">
+      <h5>Resources</h5>
+      <a href="#">Blog</a>
+      <a href="#">Contributing</a>
+      <a href="#">License</a>
+      <a href="#">Discord</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2026 Paperclip. Open source under MIT.</p>
+    <div class="footer-bottom-links">
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+    </div>
+  </div>
+</footer>
+
 <script>
-// ── Navigation ──────────────────────────────────────────────
-function showSection(id, el) {
-  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  document.getElementById('section-' + id).classList.add('active');
-  if (el) el.classList.add('active');
-  const titles = { dashboard:'대시보드', models:'AI 모델 관리', api:'API 관리', customers:'고객 관리', revenue:'매출 / 청구', team:'팀 관리', infrastructure:'인프라', logs:'시스템 로그' };
-  document.getElementById('page-title').textContent = titles[id] || id;
-  if (id === 'logs') startLogs();
-}
-
-// ── Modal ────────────────────────────────────────────────────
-function openDeployModal() { document.getElementById('deploy-modal').classList.remove('hidden'); }
-function closeDeployModal() { document.getElementById('deploy-modal').classList.add('hidden'); }
-function deployModel() {
-  closeDeployModal();
-  alert('✅ 모델 배포가 시작되었습니다. 완료까지 약 10분 소요됩니다.');
-}
-function toggleNotif() { alert('📢 알림\n\n1. Vision 모델 P95 레이턴시 340ms 초과\n2. Kakao Brain API 한도 92% 도달\n3. Singapore 리전 점검 중'); }
-function addApiKey() { alert('🔑 새 API 키 발급 기능은 고객사 정보를 먼저 선택하세요.'); }
-
-// ── Chart Defaults ───────────────────────────────────────────
-Chart.defaults.color = '#64748b';
-Chart.defaults.borderColor = '#1e1e2e';
-
-const months = ['5월','6월','7월','8월','9월','10월','11월','12월','1월','2월','3월','4월'];
-const mrr = [98,115,132,148,162,181,198,214,230,248,265,284.5];
-
-// Revenue Chart
-new Chart(document.getElementById('revenueChart'), {
-  type: 'line',
-  data: {
-    labels: months,
-    datasets: [{
-      label: 'MRR (백만원)',
-      data: mrr,
-      borderColor: '#6366f1',
-      backgroundColor: 'rgba(99,102,241,0.08)',
-      fill: true,
-      tension: 0.4,
-      pointBackgroundColor: '#6366f1',
-      pointRadius: 4,
-    }]
-  },
-  options: { responsive:true, plugins:{ legend:{display:false} }, scales:{ y:{ ticks:{ callback: v => v+'M' } } } }
-});
-
-// Plan Chart
-new Chart(document.getElementById('planChart'), {
-  type: 'doughnut',
-  data: {
-    labels: ['Enterprise','Pro','Starter'],
-    datasets: [{ data:[312,896,639], backgroundColor:['#818cf8','#a78bfa','#60a5fa'], borderWidth:0, hoverOffset:4 }]
-  },
-  options: { responsive:true, cutout:'70%', plugins:{ legend:{display:false} } }
-});
-
-// Model Usage
-const days = ['월','화','수','목','금','토','일'];
-new Chart(document.getElementById('modelUsageChart'), {
-  type: 'bar',
-  data: {
-    labels: days,
-    datasets: [
-      { label:'Ultra-v3', data:[24,26,29,28,32,18,28], backgroundColor:'#6366f1', borderRadius:4 },
-      { label:'Fast-v2', data:[14,16,15,18,16,8,15], backgroundColor:'#8b5cf6', borderRadius:4 },
-      { label:'Vision-v1', data:[3,4,4,5,4,2,4], backgroundColor:'#3b82f6', borderRadius:4 },
-      { label:'Embed-v2', data:[0.4,0.5,0.6,0.5,0.5,0.3,0.5], backgroundColor:'#10b981', borderRadius:4 },
-    ]
-  },
-  options: { responsive:true, scales:{ x:{ stacked:true }, y:{ stacked:true, ticks:{ callback: v => v+'M' } } }, plugins:{ legend:{ labels:{ usePointStyle:true, pointStyle:'circle' } } } }
-});
-
-// API Hourly
-const hours = Array.from({length:24}, (_,i) => i+':00');
-const apiData = [1.2,0.8,0.6,0.5,0.7,1.1,2.3,3.8,4.9,5.2,5.5,4.8,4.1,4.7,5.1,5.4,4.8,4.2,3.8,3.1,2.9,2.4,2.0,1.5];
-new Chart(document.getElementById('apiHourlyChart'), {
-  type: 'line',
-  data: {
-    labels: hours,
-    datasets: [{ label:'API 호출 (M/hr)', data: apiData, borderColor:'#10b981', backgroundColor:'rgba(16,185,129,0.07)', fill:true, tension:0.4, pointRadius:0 }]
-  },
-  options: { responsive:true, plugins:{ legend:{display:false} }, scales:{ y:{ ticks:{ callback: v => v+'M' } } } }
-});
-
-// Revenue by Plan
-new Chart(document.getElementById('revPlanChart'), {
-  type: 'bar',
-  data: {
-    labels: ['Enterprise','Pro','Starter'],
-    datasets: [{ data:[198,74,12.5], backgroundColor:['#6366f1','#8b5cf6','#3b82f6'], borderRadius:6 }]
-  },
-  options: { indexAxis:'y', responsive:true, plugins:{ legend:{display:false} }, scales:{ x:{ ticks:{ callback: v => v+'M' } } } }
-});
-
-// Net New Revenue
-new Chart(document.getElementById('netNewChart'), {
-  type: 'bar',
-  data: {
-    labels: months,
-    datasets: [
-      { label:'신규 수익', data:[18,17,20,18,14,19,17,16,16,18,17,20], backgroundColor:'#6366f1', borderRadius:4 },
-      { label:'이탈 수익', data:[-2,-2,-3,-2,-2,-2,-3,-2,-2,-3,-2,-2], backgroundColor:'#f43f5e', borderRadius:4 },
-    ]
-  },
-  options: { responsive:true, plugins:{ legend:{ labels:{ usePointStyle:true } } }, scales:{ y:{ ticks:{ callback: v => v+'M' } } } }
-});
-
-// GPU Chart
-const gpuLabels = Array.from({length:20}, (_,i) => '');
-const gpuData = [76,78,80,82,84,82,85,87,86,84,83,85,84,86,88,87,84,85,84,84];
-new Chart(document.getElementById('gpuChart'), {
-  type: 'line',
-  data: {
-    labels: gpuLabels,
-    datasets: [{ data: gpuData, borderColor:'#a78bfa', backgroundColor:'rgba(167,139,250,0.1)', fill:true, tension:0.4, pointRadius:0 }]
-  },
-  options: { responsive:true, animation:false, plugins:{ legend:{display:false} }, scales:{ y:{ min:50, max:100, ticks:{ callback: v => v+'%' } } } }
-});
-
-// ── Live Logs ────────────────────────────────────────────────
-const logTemplates = [
-  { level:'INFO', color:'#60a5fa', msgs:['[api-gateway] POST /v1/chat/completions 200 89ms | model=ultra-v3 | tokens=1247','[api-gateway] POST /v1/embeddings 200 8ms | model=embed-v2 | tokens=340','[inference] Request queued | model=fast-v2 | queue_depth=4','[auth] API key validated | key=nc-prod-sk-***4f2a | org=samsung-sds'] },
-  { level:'WARN', color:'#fbbf24', msgs:['[rate-limiter] Customer nc-prod-sk-***7e1d approaching limit | usage=92%','[inference] P95 latency spike detected | model=vision-v1 | p95=340ms','[gpu-monitor] Seoul cluster utilization high | util=91%'] },
-  { level:'ERROR', color:'#f87171', msgs:['[vision-pipeline] Timeout on request req_9a3f2 | timeout=5000ms','[inference] CUDA OOM on worker gpu-07 | model=vision-v1'] },
+// ── Testimonials ─────────────────────────────────────────────
+const testimonials = [
+  { name: 'Numman Ali', handle: '@nummanali', initials: 'NA', color: '#3b82f6', quote: 'I\'ve never seen an agent orchestration system that operates across all business functions. And, neither have I seen one that has been built with great taste i.e. design and UX quality like Linear etc. Paperclip seems to be special — no agent tie-in either.' },
+  { name: 'John Holloway', handle: '@JohnHolloway', initials: 'JH', color: '#10b981', quote: 'Great for orchestrating a bunch of agents to do dev, content, social, marketing, qa, research, outreach, and anything else for an autonomous biz.' },
+  { name: 'Resolver Vicky', handle: '@resolvervicky', initials: 'RV', color: '#8b5cf6', quote: 'OpenClaw is an employee, Paperclip is the company.' },
+  { name: 'Logan', handle: '@logansaether', initials: 'L', color: '#f59e0b', quote: 'When I first started playing with openclaw this was the vision I had for where you could take Agents. Started to build my own, but it\'s nowhere near as polished as this. Everyone should go try Paperclip right now.' },
+  { name: 'neo', handle: '@dnalor_x', initials: 'N', color: '#ef4444', quote: 'Ok this blows everything out of the water! This is gonna be the interface of the future!' },
+  { name: 'JoelGG', handle: '@JoelGG', initials: 'JG', color: '#6366f1', quote: 'This is awesome! This replaces my mission control.' },
+  { name: 'Wi_F_I', handle: '@Wi_F_I', initials: 'WF', color: '#0ea5e9', quote: 'been checking out Paperclip and it\'s pretty simple: it\'s a tool to organize and run work with AI agents instead of a bunch of separate automations — org chart, goals, tasks, budgets and agent templates all in one place.' },
+  { name: 'alexander', handle: '@4tt4r', initials: 'A', color: '#14b8a6', quote: 'Just what I was looking for.' },
+  { name: 'yash', handle: '@yashns1', initials: 'Y', color: '#f97316', quote: 'The framing here is what makes this interesting. Not "here is an AI tool." CEO hires a Coder. You approve it. The mental model is a company you are running, not a tool you are using.' },
+  { name: 'Evan Drake', handle: '@iamevandrake', initials: 'ED', color: '#a855f7', quote: 'The rise of autonomous companies is inevitable. I tested Paperclip today and it blew my mind. I suggest giving it a spin.' },
+  { name: 'Diogo D', handle: '@DiogoTheReal', initials: 'DD', color: '#ec4899', quote: 'Been using it and works great!' },
 ];
-let logInterval;
-function getRandomLog() {
-  const rand = Math.random();
-  const tpl = rand < 0.6 ? logTemplates[0] : rand < 0.85 ? logTemplates[1] : logTemplates[2];
-  const msg = tpl.msgs[Math.floor(Math.random() * tpl.msgs.length)];
-  const now = new Date().toLocaleTimeString('ko-KR', {hour12:false});
-  return { level: tpl.level, color: tpl.color, msg, time: now };
-}
-function startLogs() {
-  const container = document.getElementById('log-container');
-  container.innerHTML = '';
-  const initial = Array.from({length:30}, getRandomLog);
-  initial.forEach(l => appendLog(l, container));
-  if (logInterval) clearInterval(logInterval);
-  logInterval = setInterval(() => {
-    appendLog(getRandomLog(), container);
-    if (container.children.length > 200) container.removeChild(container.firstChild);
-  }, 600);
-}
-function appendLog({level, color, msg, time}, container) {
-  const el = document.createElement('div');
-  el.className = 'flex gap-3 py-0.5 hover:bg-[#1a1a24] px-2 rounded';
-  el.innerHTML = `<span class="text-[#475569] select-none">${time}</span><span style="color:${color}" class="w-12 select-none">${level}</span><span class="text-[#94a3b8]">${msg}</span>`;
-  container.appendChild(el);
-  container.scrollTop = container.scrollHeight;
-}
 
-// ── Simulated Real-time Metric Updates ───────────────────────
-setInterval(() => {
-  // subtle number fluctuation for realism
-}, 3000);
+const track = document.getElementById('testimonial-track');
+// Duplicate for seamless loop
+[...testimonials, ...testimonials].forEach(t => {
+  const card = document.createElement('div');
+  card.className = 'testimonial-card';
+  card.innerHTML = `
+    <div class="t-header">
+      <div class="t-avatar" style="background:${t.color}">${t.initials}</div>
+      <div>
+        <div class="t-name">${t.name}</div>
+        <div class="t-handle">${t.handle}</div>
+      </div>
+    </div>
+    <div class="t-quote">"${t.quote}"</div>
+  `;
+  track.appendChild(card);
+});
+
+// ── FAQ ──────────────────────────────────────────────────────
+function toggleFaq(el) {
+  const item = el.closest('.faq-item');
+  const isOpen = item.classList.contains('open');
+  document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+  if (!isOpen) item.classList.add('open');
+}
 </script>
 </body>
 </html>
